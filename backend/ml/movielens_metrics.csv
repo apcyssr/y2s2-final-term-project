@@ -1,0 +1,7 @@
+Model,Recall (재현율),F1-Score,AUROC,PR_AUC
+KNN,0.6727,0.6453,0.5809,0.6322
+Logistic Regression,0.8193,0.7028,0.6139,0.6731
+Naive Bayes,0.4599,0.5377,0.5828,0.644
+Decision Tree,0.7004,0.6674,0.6196,0.6676
+Random Forest,0.9083,0.7279,0.6371,0.695
+XGBoost,0.7603,0.6985,0.6458,0.6979

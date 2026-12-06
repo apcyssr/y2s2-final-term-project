@@ -1,0 +1,1 @@
+config = {"auto_reply": True, "tone": "친절하고 전문적으로"}

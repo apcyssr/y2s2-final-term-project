@@ -1,0 +1,21 @@
+import io
+from fastapi import APIRouter, UploadFile, File, HTTPException
+from PIL import Image, UnidentifiedImageError
+from .model import classify
+
+router = APIRouter(prefix="/api/cnn", tags=["cnn"])
+MAX_BYTES = 10 * 1024 * 1024
+
+
+@router.post("/classify")
+def classify_image(file: UploadFile = File(...)):
+    if not (file.content_type or "").startswith("image/"):
+        raise HTTPException(415, "이미지 파일만 가능합니다 / image files only")
+    data = file.file.read()
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "10MB 이하 이미지만 가능합니다 / max 10MB")
+    try:
+        img = Image.open(io.BytesIO(data))
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(422, "이미지를 읽을 수 없습니다 / cannot read image")
+    return classify(img)

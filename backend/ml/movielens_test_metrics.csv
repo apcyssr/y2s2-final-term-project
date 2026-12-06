@@ -1,0 +1,2 @@
+Model,Accuracy (정확도),Recall (재현율),Precision (정밀도),F1-Score,AUROC,PR_AUC
+XGBoost,0.6345,0.7833,0.6531,0.7123,0.6615,0.7093

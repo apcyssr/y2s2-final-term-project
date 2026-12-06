@@ -1,0 +1,26 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+fastapi
+uvicorn
+streamlit
+requests
+python-dotenv
+python-multipart
+pydantic
+langchain
+langchain-core
+langchain-classic
+langchain-google-genai
+langchain-text-splitters
+google-genai
+pypdf
+pandas
+numpy
+scikit-learn
+xgboost
+joblib
+tqdm
+matplotlib
+torch
+torchvision
+ultralytics
+pillow

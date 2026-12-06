@@ -1,0 +1,2 @@
+Model,Accuracy (정확도),FN+FP (오분류 수),FPR (오탐률),Recall (재현율),Precision (정밀도),F1-Score,PR_AUC,AUROC
+XGBoost (Tuned),0.8493,63,0.1015,0.7632,0.8112,0.7864,0.8644,0.8938
