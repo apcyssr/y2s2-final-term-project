@@ -1,11 +1,63 @@
 import base64
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
 import streamlit as st
 import requests
 
 API = "http://127.0.0.1:8000"      # webhook, agent, ML (xgboost)
 CV_API = "http://127.0.0.1:8001"   # CNN, YOLO (torch)
+
+ROOT = Path(__file__).resolve().parent.parent
+BACKENDS = [("backend.main:app", 8000), ("backend.cv_main:app", 8001)]
+
+
+def _port_open(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sk:
+        sk.settimeout(0.5)
+        return sk.connect_ex(("127.0.0.1", port)) == 0
+
+
+@st.cache_resource
+def _launch_backends():
+    """배포 환경용: 백엔드가 안 떠 있으면 같은 컨테이너에서 직접 실행.
+    (이미 uvicorn을 따로 켜 둔 로컬 환경에서는 건너뜀 / ถ้าเปิดไว้แล้วจะข้าม)"""
+    env = os.environ.copy()
+    try:                                    # Streamlit Cloud Secrets → 환경변수
+        for k, v in st.secrets.items():
+            if isinstance(v, str):
+                env.setdefault(k, v)
+    except Exception:
+        pass
+    procs = []
+    for module, port in BACKENDS:
+        if not _port_open(port):
+            procs.append(subprocess.Popen(
+                [sys.executable, "-m", "uvicorn", module, "--port", str(port)],
+                cwd=ROOT, env=env))
+    return procs
+
+
+def _wait_backends(timeout: int = 120) -> bool:
+    _launch_backends()
+    end = time.time() + timeout
+    while time.time() < end:
+        if all(_port_open(port) for _, port in BACKENDS):
+            return True
+        time.sleep(1)
+    return False
+
 st.set_page_config(page_title="Comment Agent", layout="wide")
 st.title("💬 Comment Reply Dashboard")
+
+with st.spinner("백엔드 시작 중... (처음에는 1~2분) / กำลังเริ่ม backend (ครั้งแรก 1-2 นาที)"):
+    _ready = _wait_backends()
+if not _ready:
+    st.warning("백엔드가 아직 준비되지 않았습니다. 잠시 후 새로고침하세요. / backend ยังไม่พร้อม ลองรีเฟรชอีกครั้ง")
 
 
 def call(method, path, timeout=10, base=None, **kw):
