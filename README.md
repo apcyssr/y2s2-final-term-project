@@ -124,6 +124,12 @@ cloudflared tunnel --url http://127.0.0.1:8502
 ![8000 /docs](docs/screenshots/12_docs_8000.png)
 ![8001 /docs](docs/screenshots/13_docs_8001.png)
 
+### 4-8. 배포 증빙 / หลักฐานการ deploy
+Docker 이미지 빌드가 성공했고(`docker build`), Cloudflare Tunnel로 외부 접속 주소가 발급되었습니다. 위 4-1~4-5의 휴대폰 캡처는 이 터널 주소로 접속한 것입니다. 터널 주소는 실행할 때마다 바뀝니다.
+
+![Docker build](docs/screenshots/18_docker_build.png)
+![Cloudflare Tunnel](docs/screenshots/19_cloudflare_tunnel.png)
+
 ## 5. 한계 / ข้อจำกัด
 - 무료 공개 방식은 Cloudflare 임시 터널이므로 Mac이 켜져 있고 Docker 컨테이너가 실행 중일 때만 접속됩니다. 주소는 실행할 때마다 바뀝니다.
 - Streamlit Community Cloud 무료 플랜에서는 CPU/메모리 제한 때문에 torch·YOLO 백엔드가 안정적으로 동작하지 않아 사용하지 않았습니다.
