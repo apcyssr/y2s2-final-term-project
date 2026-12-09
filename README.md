@@ -5,7 +5,7 @@ FastAPI(backend) + Streamlit(frontend) 기반 AI·데이터 분석 통합 웹앱
 
 - 이름 / ชื่อ: Saensiri Apichaya (2555046), 빅데이터과
 - GitHub: https://github.com/apcyssr/y2s2-final-term-project
-- Deploy URL: (시연 시 Cloudflare Tunnel 주소 기재 / ใส่ URL ของ tunnel ตอนสาธิต)
+- Deploy URL (Streamlit Community Cloud): https://APP-NAME.streamlit.app  ← 배포 후 실제 주소로 수정
 
 ## 1. 기능 / ฟีเจอร์ (5 modules)
 
@@ -16,6 +16,18 @@ FastAPI(backend) + Streamlit(frontend) 기반 AI·데이터 분석 통합 웹앱
 | 3 | CNN | ResNet-18 개/고양이 분류 | `backend/cnn/` |
 | 4 | YOLO | YOLOv8n 객체 탐지 (신뢰도 임계값 조절) | `backend/yolo/` |
 | 5 | RAG | PDF/TXT/MD 업로드 → 임베딩 → 문서 기반 Q&A (LangChain + Gemini) | `backend/rag/` |
+
+### 1-1. 화면(UI) / หน้าจอ
+- **홈 허브**: 배너 + 모듈 카드 5개(모듈별 색·아이콘·설명). 카드를 누르면 해당 페이지로 이동
+- **모든 페이지 상단**: 🏠 홈 버튼, 언어 선택(🇺🇸 English / 🇰🇷 한국어 / 🇹🇭 ไทย), 페이지별 모델 태그(ResNet-18, YOLOv8n, XGBoost 등)
+- **URL 유지**: `?page=cnn&lang=th` 처럼 페이지·언어가 URL에 저장되어 새로고침해도 유지
+- **판단 근거 표시**: CNN은 ImageNet Top-5, YOLO는 객체별 신뢰도·박스 좌표(x1, y1, x2, y2)를 설명과 함께 표시
+- 디자인은 Figma로 먼저 설계한 뒤 Streamlit CSS로 구현 (`frontend/.streamlit/config.toml` 테마)
+
+### 1-2. 다국어 / หลายภาษา
+- **화면 문구**: `frontend/app.py`의 `TEXT` 사전 ([English, 한국어, ไทย])
+- **클래스 이름 번역**: `frontend/labels_i18n.py` — YOLO(COCO 80개 전체), CNN(ImageNet 개 118 + 고양이 5개). 예: `Siamese cat → 샴 고양이 / แมววิเชียรมาศ`. 번역이 없는 클래스는 영어 그대로 표시
+- **AI 답변 언어**: 자동 답변(Gemini 에이전트)과 RAG는 **질문한 언어로 답변** (FAQ·문서가 한국어여도 번역해서 답변). `search_faq`는 한국어·영어·태국어 키워드로 검색 (예: 환불 / refund / คืนเงิน)
 
 ## 2. 구조 (MVC) / โครงสร้าง
 
@@ -29,8 +41,13 @@ term-project/
 │   ├── cnn/  (model.py, router.py)
 │   ├── yolo/ (model.py, router.py)
 │   └── rag/  (service.py, router.py)
-├── frontend/app.py      # View (Streamlit, 7 tabs)
-├── Dockerfile  .dockerignore  requirements.txt  .env.example
+├── frontend/
+│   ├── app.py           # View (Streamlit: 홈 + 7개 페이지, 3개 언어)
+│   ├── labels_i18n.py   # 클래스 이름 번역표 (COCO / ImageNet)
+│   ├── assets/          # 카드 이미지 (titanic.*, movielens.*, gemini.*) — GitHub 미포함
+│   └── .streamlit/config.toml   # 테마 색상
+├── .streamlit/config.toml   # 테마 (Streamlit Cloud용)
+├── Dockerfile  .dockerignore  requirements.txt  packages.txt  .env.example
 └── README.md
 ```
 
@@ -49,8 +66,9 @@ macOS에서 xgboost와 torch를 한 프로세스에서 함께 불러오면 segme
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # GOOGLE_API_KEY 입력
-streamlit run frontend/app.py
+cd frontend && streamlit run app.py     # frontend 안에서 실행해야 테마(config.toml)가 적용됨
 ```
+카드 이미지는 `frontend/assets/`에 `titanic.jpg`, `movielens.avif`, `gemini.webp` 처럼 넣습니다 (확장자는 jpg·png·webp·avif 가능). 파일이 없으면 그라데이션 색으로 표시됩니다.
 Streamlit이 백엔드 2개(8000, 8001)를 자동 실행합니다. API 문서: `http://127.0.0.1:8000/docs`, `http://127.0.0.1:8001/docs`
 
 ### 3-2. Docker
@@ -60,7 +78,26 @@ docker run --rm -p 8502:8501 --env-file .env y2s2-final-term-project
 # 브라우저: http://localhost:8502
 ```
 
-### 3-3. 외부 공개 (무료, 시연용) / เปิดให้เข้าถึงจากภายนอก
+### 3-3. 외부 공개: Streamlit Community Cloud (무료, 고정 URL) / Deploy
+과제에서 안내한 https://share.streamlit.io 에 배포합니다. Streamlit 앱(`frontend/app.py`)이 시작할 때 같은 서버 안에서 FastAPI 백엔드 2개(8000, 8001)를 직접 실행하므로, 하나의 앱으로 전체 서비스가 동작합니다.
+
+1. GitHub에 최신 코드 push (`requirements.txt`, `packages.txt`, `.streamlit/config.toml` 포함)
+2. https://share.streamlit.io → **Create app** → Repository `apcyssr/y2s2-final-term-project`, Branch `main`, Main file `frontend/app.py`
+3. **Advanced settings** → Python 3.12, **Secrets**에 아래 입력
+```toml
+GOOGLE_API_KEY = "..."
+GEMINI_MODEL = "gemini-3.5-flash"
+GEMINI_FALLBACK = "gemini-3.5-flash-lite"
+EMBED_MODEL = "gemini-embedding-001"
+```
+4. **Deploy** → 첫 실행은 패키지 설치와 모델 로딩 때문에 몇 분 걸립니다.
+
+- `packages.txt`: YOLO(OpenCV)에 필요한 시스템 라이브러리(`libgl1`, `libglib2.0-0`)
+- `requirements.txt`의 `--extra-index-url`로 **CPU 전용 torch**를 설치해 용량·메모리를 줄입니다.
+- Secrets는 `st.secrets` → 환경변수로 옮겨 백엔드에 전달됩니다 (`frontend/app.py`의 `_launch_backends`).
+- 한동안 접속이 없으면 앱이 잠들고, 다시 접속하면 깨어납니다.
+
+### 3-4. (대안) Docker + Cloudflare Tunnel / ทางเลือก
 ```bash
 cloudflared tunnel --url http://127.0.0.1:8502
 ```
@@ -131,7 +168,11 @@ Docker 이미지 빌드가 성공했고(`docker build`), Cloudflare Tunnel로 �
 ![Cloudflare Tunnel](docs/screenshots/19_cloudflare_tunnel.png)
 
 ## 5. 한계 / ข้อจำกัด
-- 무료 공개 방식은 Cloudflare 임시 터널이므로 Mac이 켜져 있고 Docker 컨테이너가 실행 중일 때만 접속됩니다. 주소는 실행할 때마다 바뀝니다.
-- Streamlit Community Cloud 무료 플랜에서는 CPU/메모리 제한 때문에 torch·YOLO 백엔드가 안정적으로 동작하지 않아 사용하지 않았습니다.
-- 댓글 데이터는 파일 저장 방식입니다 (DB 미사용).
+- (대안) Cloudflare 임시 터널은 Mac이 켜져 있고 Docker 컨테이너가 실행 중일 때만 접속되며, 주소가 실행할 때마다 바뀝니다.
+- Streamlit Community Cloud 무료 플랜은 메모리가 제한되어 있어, torch·YOLO를 처음 불러올 때 느리거나 메모리 부족으로 재시작될 수 있습니다. 이 경우 Docker + Cloudflare Tunnel(3-4)로 시연합니다.
+- 댓글 데이터는 메모리(`backend/storage.py`)에 저장되어 서버 재시작 시 사라집니다 (DB 미사용).
 - RAG 문서는 메모리 벡터 스토어(`InMemoryVectorStore`)에 저장되어 서버 재시작 시 사라집니다.
+- CNN(ResNet-18)과 YOLO(YOLOv8n)는 과제 요구사항대로 **추가 학습 없이 사전 학습 모델**을 사용합니다. 그래서 학습하지 않은 물체(예: 풍선)는 가장 비슷한 클래스(예: traffic light, apple)로 잘못 인식될 수 있고, 이때 신뢰도는 0.3 안팎으로 낮게 나옵니다. 임계값을 0.5로 올리면 대부분 걸러지며, 정확도를 더 높이려면 해당 물체 데이터로 파인튜닝하는 것이 향후 과제입니다.
+- 클래스 이름 번역은 COCO 80개와 ImageNet 개·고양이 123개만 제공합니다. 나머지 ImageNet 클래스는 영어로 표시됩니다.
+- YOLO 결과 이미지 위의 박스 글자는 백엔드가 그리므로 영어로 표시됩니다.
+- 카드 이미지(`frontend/assets/`)는 저작권 문제로 GitHub에 올리지 않습니다 (`.gitignore`). 배포 화면에서는 그라데이션 색으로 표시됩니다.

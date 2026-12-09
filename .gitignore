@@ -5,3 +5,5 @@ __pycache__/
 .DS_Store
 *.bak
 backend/ml/data/
+frontend/assets/
+frontend/assets/

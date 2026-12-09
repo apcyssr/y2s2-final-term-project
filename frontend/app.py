@@ -45,7 +45,7 @@ def _launch_backends():
     return procs
 
 
-def _wait_backends(timeout: int = 120) -> bool:
+def _wait_backends(timeout: int = 240) -> bool:
     _launch_backends()
     end = time.time() + timeout
     while time.time() < end:
@@ -178,9 +178,9 @@ LANGS = {"en": "🇺🇸 English", "ko": "🇰🇷 한국어", "th": "🇹🇭 �
 
 TEXT = {
     # common
-    "backend_starting": ["Starting backend... (1–2 min the first time)",
-                         "백엔드 시작 중... (처음에는 1~2분)",
-                         "กำลังเริ่ม backend... (ครั้งแรก 1–2 นาที)"],
+    "backend_starting": ["Starting backend... (up to 3–4 min the first time)",
+                         "백엔드 시작 중... (처음에는 최대 3~4분)",
+                         "กำลังเริ่ม backend... (ครั้งแรกอาจถึง 3–4 นาที)"],
     "backend_not_ready": ["Backend is not ready yet. Please refresh in a moment.",
                           "백엔드가 아직 준비되지 않았습니다. 잠시 후 새로고침하세요.",
                           "backend ยังไม่พร้อม กรุณารีเฟรชอีกครั้ง"],
