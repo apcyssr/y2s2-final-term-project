@@ -326,7 +326,8 @@ if "lang" not in st.session_state:
 
 
 def t(key: str) -> str:
-    return TEXT[key][list(LANGS).index(st.session_state.lang)]
+    lang = st.session_state.get("lang", "ko")
+    return TEXT[key][list(LANGS).index(lang if lang in LANGS else "ko")]
 
 
 def _set_lang():
@@ -467,7 +468,7 @@ def top_bar(back=None):
     if back:
         cols[1].button(f"← {back[1]}", key="back_btn", on_click=go, args=(back[0],))
     cols[3].selectbox("Language", list(LANGS), format_func=LANGS.get, key="lang_sel",
-                      index=list(LANGS).index(st.session_state.lang),
+                      index=list(LANGS).index(st.session_state.get("lang", "ko")),
                       on_change=_set_lang, label_visibility="collapsed")
 
 
