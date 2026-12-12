@@ -38,7 +38,7 @@ def process(cid: str):
         reply = generate_reply(c["content"], settings.config["tone"])
         storage.update(cid, status="completed", reply=reply)
     except Exception as e:
-        storage.update(cid, status="failed", error=str(e)[:200])
+        storage.update(cid, status="failed", error=str(e)[:400])
 
 @app.post("/webhook/comment", status_code=202)
 def webhook(c: CommentIn, bg: BackgroundTasks):

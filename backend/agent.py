@@ -12,9 +12,9 @@ SYSTEM = """당신은 고객지원 담당자입니다. 친절하고 전문적이
 - 반드시 고객 댓글과 같은 언어(한국어·영어·태국어 등)로 답하세요. FAQ 내용은 한국어이므로 그 언어로 번역해서 전달하세요.
 - search_faq에는 고객이 쓴 핵심 단어를 그대로 넣어 검색하세요."""
 
-def build_executor(tone: str = ""):
+def build_executor(tone: str = "", model: str = None):
     llm = ChatGoogleGenerativeAI(
-    model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+    model=model or os.getenv("GEMINI_MODEL", "gemini-3.5-flash"),
     google_api_key=os.getenv("GOOGLE_API_KEY"),
     timeout=30,
     max_retries=1,
@@ -40,8 +40,30 @@ def _to_text(out) -> str:
         return "".join(parts)
     return str(out)
 
+MODELS = [m for m in dict.fromkeys([os.getenv("GEMINI_MODEL", "gemini-3.5-flash"),
+                                    os.getenv("GEMINI_FALLBACK", "gemini-3.5-flash-lite")]) if m]
+
+
+def _short_error(e: Exception) -> str:
+    """사용자에게 보여줄 짧은 오류 / ข้อความ error สั้น ๆ สำหรับผู้ใช้"""
+    msg = str(e)
+    if "RESOURCE_EXHAUSTED" in msg or "429" in msg:
+        return ("Gemini 무료 사용량을 다 썼어요. 잠시 후(또는 내일) 다시 시도하세요 / "
+                "Gemini free quota used up — please retry later / โควตา Gemini ฟรีหมดแล้ว ลองใหม่ภายหลัง")
+    if "503" in msg or "UNAVAILABLE" in msg or "504" in msg:
+        return "Gemini 서버가 바빠요. 잠시 후 다시 시도하세요 / Gemini is busy, retry soon / Gemini ไม่ว่าง ลองใหม่อีกครั้ง"
+    return msg[:200]
+
+
 def generate_reply(content: str, tone: str = "") -> str:
-    out = _to_text(build_executor(tone).invoke({"input": content})["output"])
-    if not out.strip():
-        raise ValueError("empty LLM response")
-    return out
+    """기본 모델 → 실패(할당량 초과·과부하)하면 예비 모델 / ลองโมเดลหลัก → ไม่ได้ (โควตาหมด/คนใช้เยอะ) ใช้โมเดลสำรอง"""
+    last = None
+    for model in MODELS:
+        try:
+            out = _to_text(build_executor(tone, model).invoke({"input": content})["output"])
+            if out.strip():
+                return out
+            last = ValueError("empty LLM response")
+        except Exception as e:
+            last = e
+    raise RuntimeError(_short_error(last))

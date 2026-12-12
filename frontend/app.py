@@ -449,6 +449,7 @@ table.htable tr.best td {{ font-weight: 700; color: {BLUE}; }}
 .stApp [class*="st-key-authlink_"] button p {{ font-size: 1.02rem; color: var(--text); }}
 .stApp [class*="st-key-authlink_"] button:hover p {{ text-decoration: underline; }}
 .stApp [class*="st-key-authright"] {{ align-items: flex-end; }}
+.stApp [class*="st-key-authbox"] [data-testid="stCheckbox"] {{ margin-top: .3rem; }}
 .stApp [class*="st-key-authcenter"] {{ align-items: center; margin-top: .4rem; }}
 .stApp [class*="st-key-authlink_contact"] button p {{ font-weight: 700; color: {BLUE}; }}
 /* 📊 막대 그래프 / กราฟแท่ง */
@@ -774,6 +775,13 @@ TEXT = {
     "history_empty": ["No history yet. Try a module and your results will show up here.",
                       "아직 기록이 없어요. 모듈을 사용하면 결과가 여기에 쌓여요.",
                       "ยังไม่มีประวัติ ลองใช้โมดูลแล้วผลจะแสดงที่นี่"],
+    "keep_signed": ["Keep me signed in (7 days)", "로그인 상태 유지 (7일)", "จดจำการเข้าสู่ระบบ (7 วัน)"],
+    "keep_help": ["Saves a login cookie in this browser so you stay signed in after refreshing. "
+                  "Don't use it on a shared computer. Log out to delete it.",
+                  "이 브라우저에 로그인 쿠키를 저장해 새로고침해도 로그인이 유지돼요. "
+                  "공용 컴퓨터에서는 쓰지 마세요. 로그아웃하면 삭제돼요.",
+                  "บันทึก cookie การล็อกอินในเบราว์เซอร์นี้ รีเฟรชแล้วยังล็อกอินอยู่ "
+                  "ไม่ควรใช้กับคอมพิวเตอร์สาธารณะ ออกจากระบบแล้ว cookie จะถูกลบ"],
     "contact_guest": ["💬 Contact admin (no login needed)", "💬 관리자 문의 (로그인 없이 가능)",
                       "💬 ติดต่อแอดมิน (ไม่ต้องล็อกอิน)"],
     "your_code": ["Your chat code:", "내 문의 코드:", "รหัสแชทของคุณ:"],
@@ -905,20 +913,54 @@ def _cookie_js(value: str, max_age: int) -> str:
             f"max-age={max_age}; SameSite=Lax';</script>")
 
 
+def _resume_session(tok: str) -> bool:
+    try:
+        _r = requests.get(API + "/api/auth/me", headers={"Authorization": f"Bearer {tok}"}, timeout=5)
+        if _r.ok:
+            st.session_state.token, st.session_state.user = tok, _r.json()
+            return True
+    except Exception:
+        pass
+    return False
+
+
+# ① 브라우저 JS가 쿠키를 읽어 ?resume= 로 넘겨준 경우 (Streamlit Cloud는 서버에서 쿠키를 못 읽음)
+# ① JS อ่าน cookie แล้วส่งมาทาง ?resume= (บน Streamlit Cloud เซิร์ฟเวอร์อ่าน cookie เองไม่ได้)
+_resume = st.query_params.get("resume")
+if _resume:
+    del st.query_params["resume"]                 # 주소창에서 바로 지움 / ลบออกจาก URL ทันที
+    if not st.session_state.get("token") and not _resume_session(_resume):
+        st.session_state.cookie_action = "clear"  # 만료된 쿠키 삭제 / ลบ cookie ที่หมดอายุ
+# ② 로컬·Docker 에서는 서버가 쿠키를 바로 읽을 수 있음 / local·Docker อ่าน cookie ได้เลย
 if (not st.session_state.get("token") and not st.session_state.get("logged_out")
         and not st.session_state.get("cookie_checked")):
     st.session_state.cookie_checked = True
     try:
-        _tok = st.context.cookies.get(COOKIE)
+        _tok = None if os.getenv("HUB_DISABLE_CTX_COOKIES") else st.context.cookies.get(COOKIE)
     except Exception:
         _tok = None
     if _tok:
-        try:
-            _r = requests.get(API + "/api/auth/me", headers={"Authorization": f"Bearer {_tok}"}, timeout=5)
-            if _r.ok:
-                st.session_state.token, st.session_state.user = _tok, _r.json()
-        except Exception:
-            pass
+        _resume_session(_tok)
+
+# 쿠키가 있으면 ?resume= 로 한 번 다시 불러오기 (15초에 한 번까지 → 무한 새로고침 방지)
+# มี cookie → โหลดใหม่พร้อม ?resume= หนึ่งครั้ง (ไม่เกิน 1 ครั้ง/15 วินาที กันรีเฟรชวนซ้ำ)
+RESUME_JS = """<script>
+(function () {
+  const P = window.parent;
+  const m = P.document.cookie.match(/(?:^|; )%s=([^;]+)/);
+  if (!m) return;
+  const k = 'hub_resume_at', last = +(P.sessionStorage.getItem(k) || 0);
+  if (Date.now() - last < 15000) return;
+  P.sessionStorage.setItem(k, String(Date.now()));
+  const u = new URL(P.location.href);
+  u.searchParams.set('resume', m[1]);
+  // iframe(sandbox)에서는 이동이 막혀서, 부모 페이지에 스크립트를 넣어 실행
+  // iframe ถูก sandbox ห้ามเปลี่ยนหน้า จึงฝังสคริปต์ให้หน้าหลักเป็นคนสั่ง
+  const sc = P.document.createElement('script');
+  sc.textContent = 'location.replace(' + JSON.stringify(u.toString()) + ')';
+  P.document.body.appendChild(sc);
+})();
+</script>""" % COOKIE
 
 
 def auth_headers() -> dict:
@@ -1926,13 +1968,14 @@ def page_rag():
                             st.write(s_["text"])
 
 
-def _do_auth(kind: str, username: str, password: str):
+def _do_auth(kind: str, username: str, password: str, remember: bool = False):
     res = call("POST", f"/api/auth/{kind}", json={"username": username, "password": password})
     if res:
         st.session_state.token = res["token"]
         st.session_state.user = res["user"]
         st.session_state.pop("logged_out", None)
-        st.session_state.cookie_action = "set"
+        if remember:                                 # 사용자가 동의했을 때만 쿠키 / ตั้ง cookie เมื่อผู้ใช้ยินยอม
+            st.session_state.cookie_action = "set"
         if res.get("recovery_code"):                 # 회원가입 직후 한 번만 / แสดงครั้งเดียวหลังสมัคร
             st.session_state.recovery_notice = res["recovery_code"]
         st.session_state.pop("auth_msg", None)
@@ -1967,8 +2010,9 @@ def page_login():
                                   label_visibility="collapsed")
                 p = st.text_input(t("password"), type="password", key="li_pw", placeholder=t("password"),
                                   label_visibility="collapsed")
+                keep = st.checkbox(t("keep_signed"), key="li_keep", help=t("keep_help"))
                 if st.form_submit_button(t("login")):
-                    _do_auth("login", u, p)
+                    _do_auth("login", u, p, keep)
             a, b = st.columns(2)
             a.button(t("signup_link"), key="authlink_signup", on_click=_auth_mode, args=("register",))
             with b, st.container(key="authright"):
@@ -1991,11 +2035,12 @@ def page_login():
                 st.caption(t("pw_help"))
                 p2 = st.text_input(t("password2"), type="password", key="su_pw2", placeholder=t("password2"),
                                    label_visibility="collapsed")
+                keep = st.checkbox(t("keep_signed"), key="su_keep", help=t("keep_help"))
                 if st.form_submit_button(t("register")):
                     if p != p2:
                         st.error(t("pw_mismatch"))
                     else:
-                        _do_auth("register", u, p)
+                        _do_auth("register", u, p, keep)
             st.button(t("have_account"), key="authlink_login", on_click=_auth_mode, args=("login",))
 
 
@@ -2343,6 +2388,8 @@ if _ca == "set" and st.session_state.get("token"):
 elif _ca == "clear":
     run_js(_cookie_js("", 0))
 if not st.session_state.get("token"):
+    if not st.session_state.get("logged_out") and _ca != "clear":
+        run_js(RESUME_JS)                 # 쿠키가 있으면 자동 로그인 / มี cookie → ล็อกอินอัตโนมัติ
     page_login()                      # 로그인 전에는 로그인 화면만 / ยังไม่ล็อกอิน → หน้าล็อกอิน
 else:
     ROUTES[st.session_state.page]()
