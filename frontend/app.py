@@ -845,6 +845,17 @@ TEXT = {
     "s_shepherd": ["German Shepherd", "저먼 셰퍼드", "เยอรมันเชพเพิร์ด"],
     "s_cat": ["Tabby cat", "고등어 고양이", "แมวลายสลิด"],
     "s_persian": ["Persian", "페르시안", "เปอร์เซีย"],
+    "s_golden": ["Golden Retriever", "골든 리트리버", "โกลเด้น รีทรีฟเวอร์"],
+    "s_kitten": ["Kitten", "아기 고양이", "ลูกแมว"],
+    "s_sports_car": ["Sports car", "스포츠카", "รถสปอร์ต"],
+    "s_zebra": ["Zebra", "얼룩말", "ม้าลาย"],
+    "s_desk": ["Office desk", "사무실 책상", "โต๊ะทำงาน"],
+    "s_elephants": ["Elephants", "코끼리 떼", "ฝูงช้าง"],
+    "s_pizza": ["Pizza", "피자", "พิซซ่า"],
+    "s_beagles": ["Beagles", "비글", "บีเกิล"],
+    "s_airport": ["Airport", "공항", "สนามบิน"],
+    "s_bike": ["Cyclist", "자전거 타는 사람", "คนปั่นจักรยาน"],
+    "s_teddy": ["Teddy bear", "곰 인형", "ตุ๊กตาหมี"],
     "s_siamese": ["Siamese", "샴", "วิเชียรมาศ"],
     "s_fruits": ["Fruits", "과일", "ผลไม้"],
     "s_street_bus": ["Street & bus", "거리와 버스", "ถนนและรถบัส"],
@@ -1001,9 +1012,11 @@ def img_uri(name: str):
 # ไฟล์ตัวอย่าง — สาธิตได้ทันทีโดยไม่ต้องหาไฟล์จากอินเทอร์เน็ต
 # ---------------------------------------------------------------------------
 SAMPLES = Path(__file__).resolve().parent / "samples"
-CNN_SAMPLES = ["dog.jpg", "corgi.jpg", "shepherd.jpg", "cat.jpg", "persian.jpg", "siamese.jpg",
-               "fruits.jpg"]
-YOLO_SAMPLES = ["street_bus.jpg", "beach_kites.jpg", "corgi.jpg"]
+# 10장씩, 종류를 섞어서 / อย่างละ 10 รูป คละประเภท
+CNN_SAMPLES = ["dog.jpg", "cat.jpg", "sports_car.jpg", "corgi.jpg", "persian.jpg",
+               "golden.jpg", "fruits.jpg", "siamese.jpg", "shepherd.jpg", "kitten.jpg"]
+YOLO_SAMPLES = ["street_bus.jpg", "zebra.jpg", "desk.jpg", "beach_kites.jpg", "elephants.jpg",
+                "pizza.jpg", "beagles.jpg", "airport.jpg", "bike.jpg", "teddy.jpg"]
 RAG_SAMPLE = "shop_faq.md"
 MAX_URL_BYTES = 10 * 1024 * 1024   # URL 이미지 최대 10MB / รูปจากลิงก์ไม่เกิน 10MB
 
