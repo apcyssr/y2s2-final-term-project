@@ -183,18 +183,19 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ## 5. ผลการทดสอบ
 
-> 5-1 ถึง 5-6 คือ**ผลจากโมเดลจริง**ที่แคปจากเว็บที่ deploy แล้ว ส่วน 5-7 เป็นต้นไปคือหน้าจอล่าสุด (v3)
+> ทุกรูปเป็นเวอร์ชันล่าสุด ตอบอัตโนมัติ CNN และ RAG แคปจากเว็บที่ deploy ส่วนที่เหลือแคปจากโค้ดเดียวกันที่รันบนเครื่อง
 
 ### 5-1. ตอบอัตโนมัติ (Gemini + agent)
-"ขอคืนเงินได้อย่างไร?" → agent ค้น FAQ ด้วย `search_faq` (คืนเงินได้ภายใน 7 วันหลังซื้อ) แล้วตอบตามนั้น ถ้าถามเป็นภาษาอังกฤษก็ตอบเป็นภาษาอังกฤษ
+agent ค้น FAQ ด้วย `search_faq` (คืนเงินได้ภายใน 7 วันหลังซื้อ) แล้วตอบตามนั้น **เป็นภาษาเดียวกับคำถาม ไม่ว่าหน้าเว็บจะเป็นภาษาอะไร** เช่น หน้าเว็บภาษาเกาหลีแต่ถามเป็นภาษาไทยก็ตอบภาษาไทย ถามภาษาอังกฤษก็ตอบภาษาอังกฤษ โค้ดจะดูภาษาจากตัวอักษรของคำถาม (เกาหลี ไทย อังกฤษ) แล้วระบุใน prompt ถ้าคำตอบออกมาเป็นภาษาอื่นจะให้ตอบใหม่อีกครั้ง และให้คะแนนคำตอบด้วย 👍👎 ได้
 
-![ตอบอัตโนมัติ - เกาหลี](docs/screenshots/v2_03_autoreply_ko.png)
-![ตอบอัตโนมัติ - ถามภาษาอังกฤษ](docs/screenshots/v2_04_autoreply_en.png)
+![ตอบอัตโนมัติ - หน้าเว็บเกาหลี ถามภาษาไทย](docs/screenshots/v3_23_autoreply_ko_ui.png)
+![ตอบอัตโนมัติ - ถามภาษาอังกฤษ](docs/screenshots/v3_24_autoreply_en.png)
 
 ### 5-2. ML — Titanic + SHAP
 ใน 5-Fold CV **XGBoost (Tuned)** ดีที่สุด (FN+FP 27.6, FPR 0.1111, Recall 0.7749) จึงเลือกใช้ ผลบน test: **accuracy 0.8493, ทายผิด 63 คน, FPR 0.1015** ตัวอย่าง (ชั้น 3, ชาย, 30 ปี, Mr, S, ค่าตั๋ว 10) → **ไม่รอด โอกาสรอด 10.0%** ใน SHAP ตัวที่ดันไปทาง "ไม่รอด" มากที่สุดคือ Title=Mr (−0.71), Fare (−0.53), Pclass=3 (−0.48) (ค่าฐาน + ผลรวม SHAP → 10.0% ตรงกัน)
 
-![เทียบโมเดล Titanic](docs/screenshots/v2_06_titanic_metrics.png)
+![เทียบโมเดล Titanic](docs/screenshots/v3_16_titanic_metrics.png)
+![Titanic](docs/screenshots/v3_15_titanic_result.png)
 ![Titanic SHAP](docs/screenshots/v3_04_titanic_shap.png)
 
 ### 5-3. ML — MovieLens
@@ -202,34 +203,34 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ทั้งสองหน้า ML เรียงเป็น **กรอก → ผลทำนาย → SHAP** ไว้ด้านบน ส่วนตารางเทียบโมเดล ผลบนชุดทดสอบ (และ EDA) พับไว้ด้านล่าง
 
-![เทียบโมเดล MovieLens](docs/screenshots/v2_08_movielens_metrics.png)
-![ทำนาย MovieLens](docs/screenshots/v2_09_movielens_predict.png)
+![เทียบโมเดล MovieLens](docs/screenshots/v3_18_movielens_metrics.png)
+![ทำนาย MovieLens](docs/screenshots/v3_17_movielens_result.png)
 ![MovieLens SHAP](docs/screenshots/v3_13_movielens_shap.png)
 
 ### 5-4. CNN
-รูปแมววิเชียรมาศ → **แมว 100.0%** (ImageNet Top-1: Siamese cat) หน้าจอล่าสุดเพิ่มสไลด์รูปตัวอย่าง เลือกโมเดล ✨ AI แนะนำ 🔥 Grad-CAM และ ⚖️ เทียบ 4 โมเดล
+รูปตัวอย่าง 'วิเชียรมาศ' → ResNet-18 ทายว่า **แมว 100.0%** (ImageNet Top-1: Siamese cat) ใน ⚖️ เทียบ 4 โมเดล ทุกตัวทายว่าแมวแต่มั่นใจไม่เท่ากัน: ResNet-18 100.0%, EfficientNet-B0 92.0%, MobileNetV3-Large 76.7%, ResNet-50 52.2%
 
-![ผล CNN](docs/screenshots/v2_10_cnn.png)
-![หน้า CNN ล่าสุด](docs/screenshots/v3_05_cnn_page.png)
+![ผล CNN](docs/screenshots/v3_25_cnn_result.png)
+![CNN เทียบ 4 โมเดล](docs/screenshots/v3_26_cnn_compare.png)
 
 ### 5-5. YOLO
-รูปเดียวกัน ค่า **0.20** ได้คน 4 คน + frisbee (0.38 ตรวจผิด) ส่วน **0.45** เหลือคน 3 คน แสดงว่าเพิ่มค่า threshold แล้วกรองผลผิดได้ เมื่อเทียบ 4 โมเดลกับรูปกล่องแอปเปิล YOLOv8n ได้ donut×4 แต่ **YOLO11n ได้ apple×8** แม่นที่สุด จึงปรับ ✨ AI แนะนำ ให้ "ตัดสินจากผลจริง"
+รูปตัวอย่าง 'ถนนและรถบัส' ค่า **0.20** ได้รถบัส 1 + คน 4 + **stop sign 0.31** (จริง ๆ เป็นป้ายห้ามจอด → ตรวจผิด) ส่วน **0.45** เหลือรถบัส 1 + คน 3 แสดงว่าเพิ่มค่า threshold แล้วกรองผลผิดได้ (คนที่ถูกตัดขอบ 0.24 ก็หายไปด้วย) เมื่อเทียบ 4 โมเดลกับรูปเดียวกัน YOLOv8n เจอคน 3 คน ส่วน YOLO11n, YOLOv8s, YOLO11s เจอ 4 คน จากที่เคยทดสอบรูปแอปเปิลแล้ว YOLOv8n ทายเป็น donut จึงปรับ ✨ AI แนะนำ ให้ "ตัดสินจากผลจริง"
 
-![YOLO 0.20](docs/screenshots/v2_11_yolo_020.png)
-![YOLO 0.45](docs/screenshots/v2_12_yolo_045.png)
+![YOLO 0.20](docs/screenshots/v3_19_yolo_020.png)
+![YOLO 0.45](docs/screenshots/v3_20_yolo_045.png)
+![YOLO เทียบ 4 โมเดล](docs/screenshots/v3_21_yolo_compare.png)
 
 ### 5-6. RAG
-อัปโหลดเอกสารภาษาเกาหลี แล้วถามเป็นภาษาอังกฤษว่า "How can I get refund?" → ตอบจากเอกสาร (score 0.6831): **"Refunds are available within 7 days of purchase."**
+อัปโหลดเอกสารตัวอย่าง `shop_faq.md` แล้วถาม "How can I get a refund?" → ตอบจากเอกสาร (score 0.7381): **ภายใน 14 วันหลังได้รับของ ผ่าน My Page → Orders → Request refund (ยังไม่ใช้และอยู่ในแพ็กเกจเดิม)** ใต้คำตอบจะแสดงข้อความอ้างอิงและคะแนนความคล้าย
 
-![คำตอบ RAG](docs/screenshots/v2_14_rag_answer.png)
+![คำตอบ RAG](docs/screenshots/v3_27_rag_answer.png)
 
 ### 5-7. ล็อกอิน (v3)
 หัวข้ออยู่ตรงกลาง ช่องกรอกสี่เหลี่ยม ปุ่มสีดำ มีช่องจดจำการเข้าสู่ระบบ สมัครสมาชิก ลืมรหัส และติดต่อแอดมินโดยไม่ต้องล็อกอิน
 
 ![ล็อกอิน](docs/screenshots/v3_01_login.png)
 
-### 5-8. ให้คะแนนคำตอบ · ติดต่อแอดมิน · ประวัติของฉัน
-![ให้คะแนนคำตอบ](docs/screenshots/v3_06_autoreply_rating.png)
+### 5-8. ติดต่อแอดมิน · ประวัติของฉัน
 ![แชทติดต่อแอดมิน](docs/screenshots/v3_07_contact_admin.png)
 ![ประวัติของฉัน](docs/screenshots/v3_08_history.png)
 
@@ -241,7 +242,7 @@ cloudflared tunnel --url http://127.0.0.1:8502
 ### 5-10. ธีม · ภาษา · มือถือ
 ![เมนูธีม](docs/screenshots/v3_09_theme_menu.png)
 ![ธีมมืด](docs/screenshots/v3_10_dark_home.png)
-![หน้าจอภาษาไทย](docs/screenshots/v2_15_lang_th.png)
+![หน้าจอภาษาไทย](docs/screenshots/v3_22_thai_home.png)
 
 <img src="docs/screenshots/v3_12_mobile.png" width="300" alt="มือถือ">
 

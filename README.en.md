@@ -183,18 +183,19 @@ The full list is on the app's **🏗️ System** page (live from OpenAPI) or at 
 
 ## 5. Test results
 
-> 5-1 to 5-6 are **real model results** captured from the deployed site; 5-7 onward are the latest screens (v3).
+> All screens are from the latest version. Auto-reply, CNN and RAG were captured on the deployed site; the rest from the same code run locally.
 
 ### 5-1. Auto-reply (Gemini + agent)
-"How do I get a refund?" → the agent finds the FAQ (refund within 7 days of purchase) with `search_faq` and answers from it. Asked in English, it answers in English.
+The agent finds the FAQ (refund within 7 days of purchase) with `search_faq` and answers from it, **in the language of the question, whatever the UI language is**: on the Korean UI a Thai question gets a Thai answer, an English question an English one. The code detects the language from the question's script (Hangul, Thai, Latin), sets it in the prompt, and regenerates once if the answer comes back in another language. Each answer can be rated with 👍👎.
 
-![Auto-reply - Korean](docs/screenshots/v2_03_autoreply_ko.png)
-![Auto-reply - English question](docs/screenshots/v2_04_autoreply_en.png)
+![Auto-reply - Korean UI, Thai question](docs/screenshots/v3_23_autoreply_ko_ui.png)
+![Auto-reply - English question](docs/screenshots/v3_24_autoreply_en.png)
 
 ### 5-2. ML — Titanic + SHAP
 In 5-Fold CV, **XGBoost (Tuned)** was best (FN+FP 27.6, FPR 0.1111, Recall 0.7749) and was selected. On the test set: **accuracy 0.8493, 63 errors, FPR 0.1015**. Example (3rd class, male, 30, Mr, S, fare 10) → **died, survival probability 10.0%**. In SHAP, Title=Mr (−0.71), Fare (−0.53) and Pclass=3 (−0.48) pushed most strongly toward "died" (base value + sum of SHAP → 10.0%, matching).
 
-![Titanic model comparison](docs/screenshots/v2_06_titanic_metrics.png)
+![Titanic model comparison](docs/screenshots/v3_16_titanic_metrics.png)
+![Titanic](docs/screenshots/v3_15_titanic_result.png)
 ![Titanic SHAP](docs/screenshots/v3_04_titanic_shap.png)
 
 ### 5-3. ML — MovieLens
@@ -202,34 +203,34 @@ Predicts rating ≥ 4 (likes). After comparing 6 models, **XGBoost** was selecte
 
 Both ML pages now put **input → prediction → SHAP** at the top, with the model comparison, test results (and EDA) folded below.
 
-![MovieLens model comparison](docs/screenshots/v2_08_movielens_metrics.png)
-![MovieLens prediction](docs/screenshots/v2_09_movielens_predict.png)
+![MovieLens model comparison](docs/screenshots/v3_18_movielens_metrics.png)
+![MovieLens prediction](docs/screenshots/v3_17_movielens_result.png)
 ![MovieLens SHAP](docs/screenshots/v3_13_movielens_shap.png)
 
 ### 5-4. CNN
-Siamese cat photo → **cat 100.0%** (ImageNet Top-1: Siamese cat). The latest screen adds the sample slider, model choice, ✨ AI recommendation, 🔥 Grad-CAM and ⚖️ compare 4 models.
+Sample 'Siamese cat' → ResNet-18 says **cat 100.0%** (ImageNet Top-1: Siamese cat). In ⚖️ compare 4 models, all four said cat but with different confidence: ResNet-18 100.0%, EfficientNet-B0 92.0%, MobileNetV3-Large 76.7%, ResNet-50 52.2%.
 
-![CNN result](docs/screenshots/v2_10_cnn.png)
-![CNN latest screen](docs/screenshots/v3_05_cnn_page.png)
+![CNN result](docs/screenshots/v3_25_cnn_result.png)
+![CNN compare 4 models](docs/screenshots/v3_26_cnn_compare.png)
 
 ### 5-5. YOLO
-On the same photo, threshold **0.20** gave 4 people + a frisbee (0.38, false positive), while **0.45** kept only 3 people — raising the threshold filters false positives. Comparing 4 models on a box of apples, YOLOv8n found donut×4 while **YOLO11n found apple×8**, the most accurate. Based on this, ✨ AI recommendation was improved to "judge the actual outputs".
+On the 'street & bus' sample, threshold **0.20** gave 1 bus + 4 people + **stop sign 0.31** (actually a no-parking sign → false positive), while **0.45** kept only 1 bus + 3 people — raising the threshold filters false positives (the cut-off person at 0.24 also drops out). Comparing 4 models on the same photo, YOLOv8n found 3 people and YOLO11n, YOLOv8s and YOLO11s found 4. An earlier test where YOLOv8n called apples "donut" led to changing ✨ AI recommendation to "judge the actual outputs".
 
-![YOLO 0.20](docs/screenshots/v2_11_yolo_020.png)
-![YOLO 0.45](docs/screenshots/v2_12_yolo_045.png)
+![YOLO 0.20](docs/screenshots/v3_19_yolo_020.png)
+![YOLO 0.45](docs/screenshots/v3_20_yolo_045.png)
+![YOLO compare 4 models](docs/screenshots/v3_21_yolo_compare.png)
 
 ### 5-6. RAG
-After uploading a Korean document, asking "How can I get refund?" in English → grounded in the document (score 0.6831): **"Refunds are available within 7 days of purchase."**
+After uploading the sample document `shop_faq.md`, asking "How can I get a refund?" → grounded in the document (score 0.7381): **within 14 days of delivery via My Page → Orders → Request refund (unused, original packaging)**. The source chunks and similarity scores are shown under the answer.
 
-![RAG answer](docs/screenshots/v2_14_rag_answer.png)
+![RAG answer](docs/screenshots/v3_27_rag_answer.png)
 
 ### 5-7. Login (v3)
 Centered title, square inputs, black button. Keep-me-signed-in checkbox, sign-up, forgot password, contact admin without login.
 
 ![Login](docs/screenshots/v3_01_login.png)
 
-### 5-8. Answer ratings · Contact admin · My history
-![Answer rating](docs/screenshots/v3_06_autoreply_rating.png)
+### 5-8. Contact admin · My history
 ![Contact admin chat](docs/screenshots/v3_07_contact_admin.png)
 ![My history](docs/screenshots/v3_08_history.png)
 
@@ -241,7 +242,7 @@ System status (versions of both backends, warm-up), usage and sign-up charts, lo
 ### 5-10. Themes · Languages · Mobile
 ![Theme menu](docs/screenshots/v3_09_theme_menu.png)
 ![Dark theme](docs/screenshots/v3_10_dark_home.png)
-![Thai UI](docs/screenshots/v2_15_lang_th.png)
+![Thai UI](docs/screenshots/v3_22_thai_home.png)
 
 <img src="docs/screenshots/v3_12_mobile.png" width="300" alt="Mobile">
 

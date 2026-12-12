@@ -183,18 +183,19 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ## 5. 테스트 결과
 
-> 5-1 ~ 5-6은 배포 주소에서 캡처한 **실제 모델 결과**, 5-7 이후는 최신 화면(v3)입니다.
+> 모든 화면은 최신 버전입니다. 자동 답변·CNN·RAG는 배포 주소에서, 나머지는 같은 코드를 로컬에서 실행해 캡처했습니다.
 
 ### 5-1. 자동 답변 (Gemini + 에이전트)
-"환불은 어떻게 하나요?" → 에이전트가 `search_faq`로 찾은 FAQ(구매 후 7일 이내 환불)를 근거로 답변. 영어로 물으면 영어로 답함.
+에이전트가 `search_faq`로 FAQ(구매 후 7일 이내 환불)를 찾아 그 근거로 답합니다. **화면 언어와 상관없이 질문한 언어로** 답합니다: 한국어 화면에서 태국어로 물으면 태국어, 영어로 물으면 영어로 답합니다. 질문의 글자(한글·태국 문자·영문)로 언어를 판단해 프롬프트에 지정하고, 다른 언어로 답하면 한 번 더 생성합니다. 답변 아래 👍👎로 평가할 수 있습니다.
 
-![자동 답변 - 한국어](docs/screenshots/v2_03_autoreply_ko.png)
-![자동 답변 - 영어 질문](docs/screenshots/v2_04_autoreply_en.png)
+![자동 답변 - 한국어 화면, 태국어 질문](docs/screenshots/v3_23_autoreply_ko_ui.png)
+![자동 답변 - 영어 질문](docs/screenshots/v3_24_autoreply_en.png)
 
 ### 5-2. ML — Titanic + SHAP
 5-Fold CV에서 **XGBoost (Tuned)**가 FN+FP 27.6, FPR 0.1111, Recall 0.7749로 가장 좋아 선정. test 결과 **정확도 0.8493, 오분류 63건, FPR 0.1015**. 예시(3등석, 남성, 30세, Mr, S, Fare 10) → **사망, 생존 확률 10.0%**. SHAP에서 Title=Mr(−0.71), Fare(−0.53), Pclass=3(−0.48)이 사망 쪽으로 가장 크게 작용했습니다 (기준값 + SHAP 합 → 확률 10.0%로 일치).
 
-![Titanic 모델 비교](docs/screenshots/v2_06_titanic_metrics.png)
+![Titanic 모델 비교](docs/screenshots/v3_16_titanic_metrics.png)
+![Titanic](docs/screenshots/v3_15_titanic_result.png)
 ![Titanic SHAP](docs/screenshots/v3_04_titanic_shap.png)
 
 ### 5-3. ML — MovieLens
@@ -202,34 +203,34 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ML 두 페이지 모두 **입력 → 예측 결과 → SHAP** 순서로 위에 두고, 모델 비교표·테스트 결과(와 EDA)는 아래에 접어 두었습니다.
 
-![MovieLens 모델 비교](docs/screenshots/v2_08_movielens_metrics.png)
-![MovieLens 예측](docs/screenshots/v2_09_movielens_predict.png)
+![MovieLens 모델 비교](docs/screenshots/v3_18_movielens_metrics.png)
+![MovieLens 예측](docs/screenshots/v3_17_movielens_result.png)
 ![MovieLens SHAP](docs/screenshots/v3_13_movielens_shap.png)
 
 ### 5-4. CNN
-샴 고양이 사진 → **고양이 100.0%** (ImageNet Top-1: 샴 고양이). 최신 화면에는 샘플 슬라이드, 모델 선택, ✨ AI 추천, 🔥 Grad-CAM, ⚖️ 4개 모델 비교가 추가되었습니다.
+샘플 '샴 고양이' → ResNet-18이 **고양이 100.0%** (ImageNet Top-1: Siamese cat). ⚖️ 4개 모델 비교에서는 모두 고양이로 맞혔지만 확신도가 달랐습니다: ResNet-18 100.0%, EfficientNet-B0 92.0%, MobileNetV3-Large 76.7%, ResNet-50 52.2%.
 
-![CNN 결과](docs/screenshots/v2_10_cnn.png)
-![CNN 최신 화면](docs/screenshots/v3_05_cnn_page.png)
+![CNN 결과](docs/screenshots/v3_25_cnn_result.png)
+![CNN 4개 모델 비교](docs/screenshots/v3_26_cnn_compare.png)
 
 ### 5-5. YOLO
-같은 사진에서 임계값 **0.20**은 사람 4명 + frisbee(0.38, 오탐), **0.45**는 사람 3명만 남아 임계값을 올리면 오탐이 걸러짐을 확인했습니다. 사과 상자 사진으로 4개 모델을 비교했을 때 YOLOv8n은 donut×4, **YOLO11n은 apple×8**로 가장 정확했고, 이 결과를 바탕으로 ✨ AI 추천을 "실제 결과로 판정"하도록 개선했습니다.
+샘플 '거리와 버스'에서 임계값 **0.20**은 버스 1 + 사람 4 + **stop sign 0.31**(실제로는 주차 금지 표지판 → 오탐)이고, **0.45**는 버스 1 + 사람 3만 남아 임계값을 올리면 오탐이 걸러짐을 확인했습니다 (가장자리에 잘린 사람 0.24도 함께 빠짐). 같은 사진을 4개 모델로 비교하면 YOLOv8n은 사람 3명, YOLO11n·YOLOv8s·YOLO11s는 4명을 찾았습니다. 이전에 사과 상자 사진에서 YOLOv8n이 donut으로 잘못 찾은 경험을 바탕으로 ✨ AI 추천을 "실제 결과로 판정"하도록 개선했습니다.
 
-![YOLO 0.20](docs/screenshots/v2_11_yolo_020.png)
-![YOLO 0.45](docs/screenshots/v2_12_yolo_045.png)
+![YOLO 0.20](docs/screenshots/v3_19_yolo_020.png)
+![YOLO 0.45](docs/screenshots/v3_20_yolo_045.png)
+![YOLO 4개 모델 비교](docs/screenshots/v3_21_yolo_compare.png)
 
 ### 5-6. RAG
-한국어 문서 업로드 후 영어로 "How can I get refund?" → 문서 근거(score 0.6831)로 **"Refunds are available within 7 days of purchase."**
+샘플 문서 `shop_faq.md`를 올리고 "How can I get a refund?"라고 물으면 → 문서 근거(score 0.7381)로 **배송 후 14일 이내, My Page → Orders → Request refund (미사용·원래 포장)**라고 답합니다. 답 아래에 근거 조각과 유사도 점수가 함께 나옵니다.
 
-![RAG 답변](docs/screenshots/v2_14_rag_answer.png)
+![RAG 답변](docs/screenshots/v3_27_rag_answer.png)
 
 ### 5-7. 로그인 (v3)
 가운데 제목, 네모 입력칸, 검은 버튼. 로그인 상태 유지 체크박스, 아이디로 회원가입, 비밀번호 분실, 로그인 없이 관리자 문의.
 
 ![로그인](docs/screenshots/v3_01_login.png)
 
-### 5-8. 답변 평가 · 관리자 문의 · 내 기록
-![답변 평가](docs/screenshots/v3_06_autoreply_rating.png)
+### 5-8. 관리자 문의 · 내 기록
 ![관리자 문의 채팅](docs/screenshots/v3_07_contact_admin.png)
 ![내 기록](docs/screenshots/v3_08_history.png)
 
@@ -241,7 +242,7 @@ ML 두 페이지 모두 **입력 → 예측 결과 → SHAP** 순서로 위에 �
 ### 5-10. 테마 · 다국어 · 모바일
 ![테마 메뉴](docs/screenshots/v3_09_theme_menu.png)
 ![어두운 테마](docs/screenshots/v3_10_dark_home.png)
-![태국어 화면](docs/screenshots/v2_15_lang_th.png)
+![태국어 화면](docs/screenshots/v3_22_thai_home.png)
 
 <img src="docs/screenshots/v3_12_mobile.png" width="300" alt="모바일">
 

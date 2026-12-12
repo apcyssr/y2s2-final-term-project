@@ -20,7 +20,8 @@ def build_executor(tone: str = "", model: str = None):
     max_retries=1,
 )
     prompt = ChatPromptTemplate.from_messages([
-        ("system", SYSTEM + f"\n추가 지침: {tone}"),
+        ("system", SYSTEM + f"\n추가 지침: {tone}" + "\n\nANSWER LANGUAGE: {lang}. Reply ONLY in {lang}, "
+                   "even though the FAQ and these instructions are in Korean."),
         ("human", "{input}"),
         ("placeholder", "{agent_scratchpad}"),
     ])
@@ -55,12 +56,37 @@ def _short_error(e: Exception) -> str:
     return msg[:200]
 
 
+_SCRIPTS = {"Korean": (0xAC00, 0xD7A3), "Thai": (0x0E00, 0x0E7F)}
+
+
+def detect_lang(text: str) -> str:
+    """질문 글자로 언어 판단 (화면 언어와 무관) / ดูภาษาจากตัวอักษรของคำถาม (ไม่เกี่ยวกับภาษาหน้าเว็บ)"""
+    # 한글 한 글자 = 음절이라 2배 가중 / อักษรเกาหลี 1 ตัว = 1 พยางค์ จึงให้น้ำหนัก 2 เท่า
+    counts = {name: sum(lo <= ord(c) <= hi for c in text) * (2 if name == "Korean" else 1)
+              for name, (lo, hi) in _SCRIPTS.items()}
+    counts["English"] = sum(c.isascii() and c.isalpha() for c in text)
+    best = max(counts, key=counts.get)
+    return best if counts[best] else "Korean"
+
+
+def _matches(out: str, lang: str) -> bool:
+    """답에 다른 언어 글자가 대부분이면 False / ถ้าคำตอบเป็นภาษาอื่นเป็นส่วนใหญ่ → False"""
+    return detect_lang(out) == lang
+
+
 def generate_reply(content: str, tone: str = "") -> str:
-    """기본 모델 → 실패(할당량 초과·과부하)하면 예비 모델 / ลองโมเดลหลัก → ไม่ได้ (โควตาหมด/คนใช้เยอะ) ใช้โมเดลสำรอง"""
+    """기본 모델 → 실패(할당량 초과·과부하)하면 예비 모델 / ลองโมเดลหลัก → ไม่ได้ (โควตาหมด/คนใช้เยอะ) ใช้โมเดลสำรอง
+    답 언어 = 질문 언어. 다르게 나오면 한 번 더 시도 / ภาษาคำตอบ = ภาษาคำถาม ถ้าไม่ตรงลองใหม่อีกครั้ง"""
+    lang = detect_lang(content)
     last = None
     for model in MODELS:
         try:
-            out = _to_text(build_executor(tone, model).invoke({"input": content})["output"])
+            ex = build_executor(tone, model)
+            out = ""
+            for _ in range(2):
+                out = _to_text(ex.invoke({"input": content, "lang": lang})["output"])
+                if not out.strip() or _matches(out, lang):
+                    break
             if out.strip():
                 return out
             last = ValueError("empty LLM response")
