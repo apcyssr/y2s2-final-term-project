@@ -468,6 +468,39 @@ table.htable tr.best td {{ font-weight: 700; color: {BLUE}; }}
 [class*="st-key-rate_"] > div {{ flex: 0 0 auto !important; width: auto !important; }}
 [class*="st-key-rt"] button {{ border-radius: 20px !important; padding: .1rem .8rem !important; min-height: 0; }}
 [class*="st-key-rt"][class*="_on_"] button {{ background: {BLUE} !important; }}
+/* SHAP */
+.sh-row {{ display: grid; grid-template-columns: 10rem 1fr 3.5rem; gap: .6rem; align-items: center; margin: .35rem 0; }}
+.sh-lab {{ font-size: .9rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.sh-track {{ position: relative; height: 16px; background: var(--soft); border-radius: 6px; }}
+.sh-mid {{ position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--line2); }}
+.sh-bar {{ position: absolute; top: 0; bottom: 0; border-radius: 6px; }}
+.sh-val {{ text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }}
+/* MVC */
+.mvc {{ display: flex; align-items: stretch; gap: .6rem; flex-wrap: wrap; }}
+.mvc-box {{ flex: 1 1 15rem; background: var(--card); border-radius: 18px; padding: 1rem 1.2rem;
+    box-shadow: 0 2px 12px var(--shadow); color: var(--text); }}
+.mvc-name {{ font-size: 1.4rem; font-weight: 800; }}
+.mvc-desc {{ color: var(--muted); font-size: .9rem; margin: .2rem 0 .4rem; }}
+.mvc-box ul {{ margin: 0; padding-left: 1.1rem; font-size: .88rem; }}
+.mvc-arrow {{ align-self: center; font-size: 1.8rem; color: var(--muted); }}
+/* 📱 mobile */
+@media (max-width: 640px) {{
+  .block-container {{ padding: 1rem 1rem 2rem !important; }}
+  .info-strip {{ margin: .2rem -1rem 1rem; padding: .6rem 1rem; gap: .8rem; font-size: .82rem; }}
+  [class*="st-key-logo_home"] button p {{ font-size: 1.35rem !important; }}
+  [class*="st-key-hnavbar"] {{ flex-wrap: nowrap !important; overflow-x: auto; gap: 1.1rem !important; }}
+  [class*="st-key-hright"] {{ gap: .9rem !important; justify-content: flex-start; }}
+  [class*="st-key-hright"] [data-testid="stPopover"] > div > button p {{ font-size: 1rem; }}
+  .banner {{ padding: 1.3rem 1.2rem; }}
+  .banner h1, .banner-title {{ font-size: 1.6rem !important; }}
+  .ph-title {{ font-size: 1.5rem; }}
+  .big-title {{ font-size: 2.4rem; }}
+  .footer {{ margin: 2rem -1rem -2rem; padding: 1.4rem 1rem; }}
+  .footer-cols {{ grid-template-columns: 1fr; }}
+  .sh-row {{ grid-template-columns: 7rem 1fr 3rem; }}
+  .mvc-arrow {{ display: none; }}
+  [class*="st-key-card"] {{ padding: 1.1rem 1rem; border-radius: 20px; }}
+}}
 .theme-title {{ font-size: 1.3rem; font-weight: 800; margin: 0 0 .6rem; color: var(--text); }}
 </style>"""
 
@@ -782,6 +815,60 @@ TEXT = {
                   "공용 컴퓨터에서는 쓰지 마세요. 로그아웃하면 삭제돼요.",
                   "บันทึก cookie การล็อกอินในเบราว์เซอร์นี้ รีเฟรชแล้วยังล็อกอินอยู่ "
                   "ไม่ควรใช้กับคอมพิวเตอร์สาธารณะ ออกจากระบบแล้ว cookie จะถูกลบ"],
+    "n_about": ["🏗️ System", "🏗️ 시스템 구조", "🏗️ โครงสร้างระบบ"],
+    "about_title": ["System architecture (MVC)", "시스템 구조 (MVC)", "โครงสร้างระบบ (MVC)"],
+    "about_sub": ["How the web app is split into View, Controller and Model, and every API it exposes",
+                  "웹앱을 View·Controller·Model로 나눈 구조와 전체 API",
+                  "โครงสร้างแบ่งเป็น View · Controller · Model และ API ทั้งหมด"],
+    "mvc_view": ["What the user sees and clicks (Streamlit)", "사용자가 보고 누르는 화면 (Streamlit)",
+                 "หน้าจอที่ผู้ใช้เห็นและกด (Streamlit)"],
+    "mvc_ctrl": ["Receives requests, checks login/permissions, calls the right model (FastAPI)",
+                 "요청을 받아 로그인·권한을 확인하고 알맞은 모델을 호출 (FastAPI)",
+                 "รับคำขอ ตรวจล็อกอิน/สิทธิ์ แล้วเรียกโมเดลที่ถูกต้อง (FastAPI)"],
+    "mvc_model": ["AI models and stored data", "AI 모델과 저장 데이터", "โมเดล AI และข้อมูลที่เก็บไว้"],
+    "mvc_flow": ["Flow: Streamlit → HTTP (Bearer token) → FastAPI router → model / SQLite → JSON → Streamlit. "
+                 "Two servers: 8000 (webhook, ML, RAG, auth) and 8001 (PyTorch: CNN, YOLO) so xgboost and torch "
+                 "never share a process.",
+                 "흐름: Streamlit → HTTP(Bearer 토큰) → FastAPI 라우터 → 모델 / SQLite → JSON → Streamlit. "
+                 "서버 2개: 8000(웹훅·ML·RAG·인증), 8001(PyTorch: CNN·YOLO) — xgboost와 torch를 한 프로세스에 두지 않음.",
+                 "ลำดับ: Streamlit → HTTP (Bearer token) → FastAPI router → โมเดล / SQLite → JSON → Streamlit "
+                 "แยก 2 เซิร์ฟเวอร์: 8000 (webhook, ML, RAG, auth) และ 8001 (PyTorch: CNN, YOLO) "
+                 "เพื่อไม่ให้ xgboost กับ torch อยู่ใน process เดียวกัน"],
+    "api_list": ["API endpoints (live from OpenAPI)", "API 목록 (OpenAPI에서 실시간)", "รายการ API (ดึงสดจาก OpenAPI)"],
+    "description": ["Description", "설명", "คำอธิบาย"],
+    "sys_status": ["🔥 System status", "🔥 시스템 상태", "🔥 สถานะระบบ"],
+    "warmup": ["🔥 Warm up models", "🔥 모델 미리 불러오기", "🔥 วอร์มอัปโมเดล"],
+    "warming": ["Loading CNN and YOLO into memory...", "CNN·YOLO를 메모리에 올리는 중...",
+                "กำลังโหลด CNN และ YOLO เข้าหน่วยความจำ..."],
+    "check_gemini": ["🔌 Check Gemini", "🔌 Gemini 확인", "🔌 เช็ก Gemini"],
+    "backup_title": ["💾 Database backup", "💾 데이터베이스 백업", "💾 สำรองฐานข้อมูล"],
+    "backup_help": ["Reboot on Streamlit Cloud erases the server disk. Download a backup before rebooting and "
+                    "restore it afterwards (users, Q&A, history, chats).",
+                    "Streamlit Cloud에서 Reboot하면 서버 디스크가 지워져요. Reboot 전에 백업을 받고 "
+                    "그 뒤에 복원하세요 (사용자·Q&A·기록·문의).",
+                    "Reboot บน Streamlit Cloud จะล้างดิสก์ของเซิร์ฟเวอร์ ให้ดาวน์โหลดไฟล์สำรองก่อน Reboot "
+                    "แล้วกู้คืนหลังจากนั้น (ผู้ใช้ Q&A ประวัติ แชท)"],
+    "make_backup": ["Prepare backup", "백업 만들기", "เตรียมไฟล์สำรอง"],
+    "download_backup": ["⬇️ Download backup (.db)", "⬇️ 백업 다운로드 (.db)", "⬇️ ดาวน์โหลดไฟล์สำรอง (.db)"],
+    "restore_file": ["Restore from a backup file", "백업 파일로 복원", "กู้คืนจากไฟล์สำรอง"],
+    "restore": ["Restore", "복원", "กู้คืน"],
+    "restored": ["Restored:", "복원 완료:", "กู้คืนแล้ว:"],
+    "show_cam": ["🔥 Show Grad-CAM (where the model looked)", "🔥 Grad-CAM 보기 (모델이 본 곳)",
+                 "🔥 ดู Grad-CAM (จุดที่โมเดลดู)"],
+    "cam_caption": ["Red = areas that most raised the score for '{cls}'", "빨간 곳 = '{cls}' 점수를 가장 높인 영역",
+                    "สีแดง = บริเวณที่ทำให้คะแนนของ '{cls}' สูงที่สุด"],
+    "shap_title": ["📊 Why this prediction? (SHAP)", "📊 왜 이렇게 예측했나요? (SHAP)", "📊 ทำไมทายแบบนี้? (SHAP)"],
+    "shap_help": ["Red pushes toward 'survived', blue toward 'not survived' (XGBoost TreeSHAP, log-odds).",
+                  "빨강은 '생존' 쪽, 파랑은 '사망' 쪽으로 미는 정도예요 (XGBoost TreeSHAP, log-odds).",
+                  "สีแดงดันไปทาง 'รอด' สีน้ำเงินดันไปทาง 'ไม่รอด' (XGBoost TreeSHAP, log-odds)"],
+    "compare_all": ["⚖️ Compare all 4 models", "⚖️ 4개 모델 모두 비교", "⚖️ เทียบทั้ง 4 โมเดล"],
+    "comparing": ["Running", "실행 중", "กำลังรัน"],
+    "compare_title": ["⚖️ Model comparison (same image)", "⚖️ 모델 비교 (같은 사진)", "⚖️ เทียบโมเดล (รูปเดียวกัน)"],
+    "compare_help": ["★ = course default. The first run of a model includes download/loading time.",
+                     "★ = 수업 기본 모델. 처음 쓰는 모델은 다운로드·로딩 시간이 포함돼요.",
+                     "★ = โมเดลที่อาจารย์กำหนด รอบแรกของแต่ละโมเดลรวมเวลาดาวน์โหลด/โหลดด้วย"],
+    "time_s": ["Time (s)", "시간(초)", "เวลา (วินาที)"],
+    "objects": ["Objects", "객체", "วัตถุ"],
     "contact_guest": ["💬 Contact admin (no login needed)", "💬 관리자 문의 (로그인 없이 가능)",
                       "💬 ติดต่อแอดมิน (ไม่ต้องล็อกอิน)"],
     "your_code": ["Your chat code:", "내 문의 코드:", "รหัสแชทของคุณ:"],
@@ -997,7 +1084,7 @@ def call(method, path, timeout=10, base=None, quiet=False, **kw):
 # Navigation — URL ?page=...&lang=... 로 유지
 # ---------------------------------------------------------------------------
 PAGES = ["home", "auto_reply", "ml", "ml_titanic", "ml_movielens", "cnn", "yolo", "rag", "admin", "support",
-         "history"]
+         "history", "about"]
 
 if "page" not in st.session_state:
     qp = st.query_params.get("page", "home")
@@ -1499,7 +1586,7 @@ def site_header(show_nav: bool = True):
     page = st.session_state.page
     section = "ml" if page.startswith("ml") else page
     with st.container(key="hnavbar"):
-        for k in ["home"] + NAV:
+        for k in ["home"] + NAV + ["about"]:
             label = t("n_" + k) if "n_" + k in TEXT else t("m_" + k)
             st.button(label, key=f"hnav_{k}{'_on' if section == k else ''}", on_click=go, args=(k,))
         if is_admin():
@@ -1745,6 +1832,8 @@ def page_titanic():
             result_card("ti_res", t("pred_result"),
                         t("survived") if res["survived"] else t("not_survived"),
                         prob_text(res["probability"]))
+            if res.get("shap"):
+                shap_block(res["shap"])
 
 
 AGES = {1: "Under 18", 18: "18-24", 25: "25-34", 35: "35-44",
@@ -1845,6 +1934,19 @@ def page_cnn():
                     html_table([{t("col_class"): tr_with_original(r["label"], st.session_state.lang),
                                  t("col_prob"): f'{r["probability"] * 100:.1f}%'}
                                 for r in res["top5"]])
+                # 🔥 Grad-CAM
+                cam_key = (up.name, model)
+                if st.button(t("show_cam"), key="btn_cnn_cam"):
+                    with st.spinner(t("analyzing")):
+                        cam = call("POST", "/api/cnn/gradcam", base=CV_API, timeout=120,
+                                   params={"model": model}, files={"file": (up.name, up.getvalue(), up.type)})
+                    st.session_state.cnn_cam = (cam_key, cam) if cam else None
+                cam = st.session_state.get("cnn_cam")
+                if cam and cam[0] == cam_key:
+                    st.image(base64.b64decode(cam[1]["image_base64"]),
+                             caption=t("cam_caption").format(cls=cam[1]["target"]))
+    if up:
+        compare_block("cnn", up)
 
 
 def page_yolo():
@@ -1903,6 +2005,8 @@ def page_yolo():
                              "x2": round(o["box"][2]), "y2": round(o["box"][3])}
                             for o in res["objects"]]
                     html_table(rows)
+    if yup:
+        compare_block("yolo", yup, conf)
 
 
 def page_rag():
@@ -2279,6 +2383,163 @@ def page_history():
                        unsafe_allow_html=True)
 
 
+def shap_block(sh: dict):
+    """SHAP 막대 (빨강 = 생존 쪽, 파랑 = 사망 쪽) / แท่ง SHAP (แดง = ไปทางรอด, น้ำเงิน = ไปทางไม่รอด)"""
+    names = {"pclass": "Pclass", "sex": "Sex", "age": "Age", "sibsp": "SibSp", "parch": "Parch",
+             "fare": "Fare", "embarked": "Embarked", "title": "Title"}
+    top = max([abs(i["shap"]) for i in sh["items"]] + [1e-6])
+    rows = ""
+    for i in sh["items"]:
+        w = abs(i["shap"]) / top * 50
+        pos = i["shap"] >= 0
+        bar = (f'<div class="sh-bar" style="left:50%;width:{w:.1f}%;background:#E5484D"></div>' if pos else
+               f'<div class="sh-bar" style="left:{50 - w:.1f}%;width:{w:.1f}%;background:#0088FF"></div>')
+        rows += (f'<div class="sh-row"><div class="sh-lab">{names.get(i["feature"], i["feature"])} = '
+                 f'<b>{html.escape(i["value"])}</b></div><div class="sh-track"><div class="sh-mid"></div>'
+                 f'{bar}</div><div class="sh-val">{i["shap"]:+.2f}</div></div>')
+    with st.container(key="card_shap"):
+        st.markdown(f'<div style="font-weight:800;font-size:1.15rem">{t("shap_title")}</div>'
+                    f'<div class="muted" style="margin-bottom:.6rem">{t("shap_help")}</div>{rows}',
+                    unsafe_allow_html=True)
+
+
+def compare_block(task: str, up, conf: float = 0.25):
+    """⚖️ 같은 사진으로 4개 모델 비교 / เทียบ 4 โมเดลด้วยรูปเดียวกัน"""
+    import time as _t
+    key = f"{task}_cmp"
+    if st.button(t("compare_all"), key=f"btn_{task}_cmp"):
+        rows = []
+        bar = st.progress(0.0, text=t("comparing"))
+        for i, m in enumerate(CATALOG[task]):
+            t0 = _t.time()
+            if task == "cnn":
+                r = call("POST", "/api/cnn/classify", base=CV_API, timeout=180, params={"model": m["id"]},
+                         files={"file": (up.name, up.getvalue(), up.type)})
+            else:
+                r = call("POST", "/api/yolo/detect", base=CV_API, timeout=180,
+                         params={"model": m["id"], "conf": conf},
+                         files={"file": (up.name, up.getvalue(), up.type)})
+            sec_ = round(_t.time() - t0, 2)
+            bar.progress((i + 1) / len(CATALOG[task]), text=f'{t("comparing")} {m["name"]}')
+            if not r:
+                continue
+            if task == "cnn":
+                rows.append({t("model"): ("★ " if m["default"] else "") + m["name"],
+                             t("pred_class"): r["label"], t("dog_p"): f'{r["dog_prob"] * 100:.1f}%',
+                             t("cat_p"): f'{r["cat_prob"] * 100:.1f}%', "Top-1": r["top5"][0]["label"],
+                             t("time_s"): sec_})
+            else:
+                rows.append({t("model"): ("★ " if m["default"] else "") + m["name"],
+                             t("det_objects"): r["count"],
+                             t("objects"): ", ".join(f"{k} ×{v}" for k, v in r["summary"].items()) or "—",
+                             t("time_s"): sec_})
+        bar.empty()
+        st.session_state[key] = (up.name, rows)
+    saved = st.session_state.get(key)
+    if saved and saved[0] == up.name:
+        with st.container(key=f"card_{task}_cmp"):
+            st.markdown(f'<div style="font-weight:800;font-size:1.15rem">{t("compare_title")}</div>'
+                        f'<div class="muted">{t("compare_help")}</div>', unsafe_allow_html=True)
+            html_table(saved[1])
+
+
+def page_about():
+    """🏗️ 시스템 구조 (MVC) + API 목록 / โครงสร้างระบบ (MVC) + รายการ API"""
+    top_bar()
+    st.markdown(
+        f'<div class="ph"><div class="ph-icon" style="background:#13A8A81F;font-size:2rem">🏗️</div><div>'
+        f'<div class="ph-title">{html.escape(t("about_title"))}</div>'
+        f'<div class="ph-desc">{html.escape(t("about_sub"))}</div></div></div>', unsafe_allow_html=True)
+    layers = [
+        ("View", "#4F6BED", t("mvc_view"), ["frontend/app.py (Streamlit)", "labels_i18n.py",
+                                           "4 themes · 3 languages", "samples/ (20 images, 1 doc)"]),
+        ("Controller", "#F28C1A", t("mvc_ctrl"), ["backend/main.py · cv_main.py (FastAPI)",
+                                                  "*/router.py (ml · cnn · yolo · rag)",
+                                                  "auth.py · support.py · activity.py · admin_tools.py",
+                                                  "recommend.py (Gemini)"]),
+        ("Model", "#2EB35C", t("mvc_model"), ["ML: XGBoost · MovieLens (.pkl)",
+                                             "CNN ×4 · YOLO ×4 (PyTorch · Ultralytics)",
+                                             "RAG: LangChain + Gemini Embedding",
+                                             "SQLite: users · comments · history · tickets"]),
+    ]
+    boxes = "".join(
+        f'<div class="mvc-box" style="border-top:6px solid {c}"><div class="mvc-name" style="color:{c}">{n}</div>'
+        f'<div class="mvc-desc">{html.escape(d)}</div><ul>{"".join(f"<li>{html.escape(x)}</li>" for x in items)}</ul>'
+        f'</div>' + ('<div class="mvc-arrow">⇄</div>' if n != "Model" else "")
+        for n, c, d, items in layers)
+    st.markdown(f'<div class="mvc">{boxes}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="muted" style="margin:.6rem 0 1.4rem">{t("mvc_flow")}</div>', unsafe_allow_html=True)
+
+    sec(t("api_list"))
+    for title_, base in (("Port 8000 — Webhook · ML · RAG · Auth", API), ("Port 8001 — CNN · YOLO", CV_API)):
+        try:
+            spec = requests.get(base + "/openapi.json", timeout=5).json()
+        except Exception:
+            st.warning(f"{title_}: {t('conn_failed')}")
+            continue
+        rows = []
+        for path, ops in spec.get("paths", {}).items():
+            for method, op in ops.items():
+                rows.append({"Method": method.upper(), "Path": path,
+                             "Tag": ", ".join(op.get("tags", [])) or "core",
+                             t("description"): (op.get("summary") or "")})
+        with st.expander(f"{title_} · {len(rows)} endpoints"):
+            html_table(rows)
+
+
+def system_status():
+    """🔥 시스템 상태 + 워밍업 (관리자) / สถานะระบบ + วอร์มอัป (แอดมิน)"""
+    sec(t("sys_status"))
+    with st.container(key="card_status"):
+        cols = st.columns(2)
+        for col, (name, port) in zip(cols, BACKENDS):
+            ok = _health(port)
+            col.markdown(f'{"✅" if ok else "❌"} <b>{name}</b> · port {port}'
+                         f'<div class="muted">version {ok or "—"}</div>', unsafe_allow_html=True)
+        c1, c2 = st.columns(2)
+        if c1.button(t("warmup"), key="btn_warmup", type="primary"):
+            with st.spinner(t("warming")):
+                st.session_state.warm = call("POST", "/api/cv/warmup", base=CV_API, timeout=300)
+        if c2.button(t("check_gemini"), key="btn_gemini"):
+            st.session_state.gem = call("GET", "/api/admin/status", timeout=30)
+        w = st.session_state.get("warm")
+        if w:
+            st.markdown(" · ".join(f'{"✅" if v.get("ok") else "❌"} {k.upper()} '
+                                   f'{v.get("seconds", "")}s' for k, v in w.items()))
+        g = st.session_state.get("gem")
+        if g:
+            st.markdown(" · ".join(f'{"✅" if v.get("ok") else "❌"} {k}' +
+                                   (f' ({v["ms"]} ms)' if v.get("ok") else f' — {v.get("error", "")[:80]}')
+                                   for k, v in g.get("gemini", {}).items()))
+            st.caption(f'DB: {g.get("db_bytes", 0) / 1024:.1f} KB')
+
+
+def backup_block():
+    """💾 DB 백업/복원 / สำรอง-กู้คืนฐานข้อมูล"""
+    sec(t("backup_title"))
+    st.caption(t("backup_help"))
+    a, b = st.columns(2, gap="large")
+    with a:
+        if st.button(t("make_backup"), key="btn_backup"):
+            try:
+                r = requests.get(API + "/api/admin/backup", headers=auth_headers(), timeout=30)
+                r.raise_for_status()
+                st.session_state.backup_bytes = r.content
+            except Exception as e:
+                st.error(f"{t('req_failed')}: {e}")
+        if st.session_state.get("backup_bytes"):
+            st.download_button(t("download_backup"), st.session_state.backup_bytes,
+                               file_name=f"hub_backup_{time.strftime('%Y%m%d_%H%M')}.db",
+                               mime="application/octet-stream", key="dl_backup")
+    with b:
+        f = st.file_uploader(t("restore_file"), type=["db"], key="restore_up")
+        if f and st.button(t("restore"), key="btn_restore", type="primary"):
+            res = call("POST", "/api/admin/restore", timeout=60,
+                       files={"file": (f.name, f.getvalue(), "application/octet-stream")})
+            if res:
+                st.success(t("restored") + " " + ", ".join(f"{k} {v}" for k, v in res["counts"].items()))
+
+
 def page_admin():
     """관리자 대시보드 / แดชบอร์ดแอดมิน"""
     top_bar()
@@ -2293,6 +2554,7 @@ def page_admin():
     users = call("GET", "/api/admin/users") or []
     comments = call("GET", "/api/comments") or []
     docs = (call("GET", "/api/rag/documents") or {}).get("documents", [])
+    system_status()
     stats = call("GET", "/api/admin/stats", params={"days": 14}) or {}
     m = st.columns(6)
     m[0].metric(t("users"), len(users))
@@ -2378,13 +2640,14 @@ def page_admin():
             call("DELETE", "/api/rag/documents")
             st.rerun()
     st.button(f'→ {t("m_auto_reply")}', key="go_ar", on_click=go, args=("auto_reply",))
+    backup_block()
 
 
 ROUTES = {
     "home": page_home, "auto_reply": page_auto_reply, "ml": page_ml,
     "ml_titanic": page_titanic, "ml_movielens": page_movielens,
     "cnn": page_cnn, "yolo": page_yolo, "rag": page_rag, "admin": page_admin, "support": page_support,
-    "history": page_history,
+    "history": page_history, "about": page_about,
 }
 _ca = st.session_state.pop("cookie_action", None)
 if _ca == "set" and st.session_state.get("token"):

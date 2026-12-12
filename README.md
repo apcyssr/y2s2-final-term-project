@@ -191,3 +191,9 @@ pydata-book의 두 번째 데이터셋으로 MovieLens를 사용해 평점 4 이
 - YOLO: YOLOv8n (수업 기본) · YOLO11n · YOLOv8s · YOLO11s (처음 사용할 때 자동 다운로드)
 - ✨ AI 추천: Gemini가 업로드한 이미지를 보고 가장 알맞은 모델과 이유를 제안 (`POST /api/recommend`)
 - 🌓 테마 4단계: 밝게 · 세피아 · 어둡게 · 검정
+
+## 🧪 Explainability & admin tools / 설명 가능성·관리 도구 / อธิบายผลและเครื่องมือแอดมิน
+- CNN **Grad-CAM** 히트맵 · Titanic **SHAP** (XGBoost TreeSHAP) · CNN/YOLO **4개 모델 비교**
+- 🏗️ **System** 페이지: MVC 구조 + OpenAPI 실시간 API 목록
+- 관리자: 🔥 모델 워밍업 · Gemini 연결 확인 · 💾 DB 백업/복원 (Streamlit Cloud Reboot 대비)
+- 📱 모바일 화면 대응

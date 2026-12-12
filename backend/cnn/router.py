@@ -25,3 +25,16 @@ def classify_image(file: UploadFile = File(...), model: str = Query(default_id("
     except (UnidentifiedImageError, OSError):
         raise HTTPException(422, "이미지를 읽을 수 없습니다 / cannot read image")
     return classify(img, model)
+
+@router.post("/gradcam")
+def gradcam_image(file: UploadFile = File(...), model: str = Query(default_id("cnn"))):
+    """판단 근거 히트맵 / heatmap ส่วนที่โมเดลใช้ตัดสิน"""
+    from .gradcam import gradcam
+    data = file.file.read()
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "10MB 이하 이미지만 가능합니다 / max 10MB")
+    try:
+        img = Image.open(io.BytesIO(data))
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(422, "이미지를 읽을 수 없습니다 / cannot read image")
+    return gradcam(img, model)

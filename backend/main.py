@@ -26,6 +26,8 @@ app.include_router(support_router)
 from .activity import router as activity_router, init_tables as init_activity
 init_activity()
 app.include_router(activity_router)
+from .admin_tools import router as admin_tools_router
+app.include_router(admin_tools_router)
 
 from .ml.router import router as ml_router
 app.include_router(ml_router)
