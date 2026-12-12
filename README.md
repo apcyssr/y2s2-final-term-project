@@ -44,7 +44,6 @@ FastAPI(backend) + Streamlit(frontend) 기반 AI·데이터 분석 통합 웹앱
 - **✨ AI 추천**: 4개 모델을 **실제로 실행한 결과**와 사진을 Gemini가 비교해 가장 정확한 모델을 고름. Gemini를 쓸 수 없으면 모델끼리 **투표**(다른 모델과 가장 많이 일치하는 결과)
 - **🔥 Grad-CAM (CNN)**: 모델이 사진의 어디를 보고 판단했는지 히트맵
 - **📊 SHAP (Titanic)**: 어떤 변수가 생존/사망 쪽으로 밀었는지 (XGBoost 내장 TreeSHAP, 합이 예측 확률과 일치)
-- **🔁 YOLO 과일 이름 보정**: COCO에는 레몬·라임·키위가 없어 'orange'로 나오는 상자를 ResNet-18(ImageNet)으로 다시 확인, 둘 다 확신이 없으면 '알 수 없는 과일'
 - **판단 근거 표시**: CNN ImageNet Top-5, YOLO 객체별 신뢰도·좌표 — 설명 문구도 그 회차에 쓴 모델 이름으로 바뀜
 
 ### 1-3. 사용자 · 관리자
@@ -87,7 +86,7 @@ y2s2-final-term-project/
 │   ├── agent.py  tools.py  schemas.py  settings.py   # Gemini 에이전트
 │   ├── ml/    (predict.py + SHAP, router.py, MovieLens, figures/)
 │   ├── cnn/   (model.py, gradcam.py, router.py)
-│   ├── yolo/  (model.py, refine.py, router.py, yolov8n.pt)
+│   ├── yolo/  (model.py, router.py, yolov8n.pt)
 │   └── rag/   (service.py, router.py)
 ├── frontend/
 │   ├── app.py            # View (Streamlit): 로그인 + 12개 페이지, 3개 언어, 4개 테마
@@ -105,7 +104,7 @@ y2s2-final-term-project/
 |------|------|------|
 | **View** | 사용자가 보고 누르는 화면 | `frontend/app.py` (Streamlit) |
 | **Controller** | 요청을 받아 로그인·권한을 확인하고 알맞은 모델 호출 | 각 `router.py`, `main.py`, `cv_main.py`, `auth.py`, `support.py`, `activity.py`, `admin_tools.py` (FastAPI) |
-| **Model** | AI 모델·비즈니스 로직·데이터 | `model.py`, `service.py`, `predict.py`, `agent.py`, `gradcam.py`, `refine.py`, `storage.py` (SQLite) |
+| **Model** | AI 모델·비즈니스 로직·데이터 | `model.py`, `service.py`, `predict.py`, `agent.py`, `gradcam.py`, `storage.py` (SQLite) |
 
 **흐름**: Streamlit → HTTP (Bearer 토큰) → FastAPI 라우터 → 모델 / SQLite → JSON → Streamlit
 
@@ -276,6 +275,6 @@ cloudflared tunnel --url http://127.0.0.1:8502
 - **RAG 문서**는 메모리 벡터 스토어라 서버 재시작 시 다시 업로드해야 합니다.
 - **쿠키**: Streamlit Cloud는 서버가 쿠키를 직접 읽지 못해서, 브라우저 JS가 쿠키를 읽어 `?resume=`으로 한 번 전달하고 바로 주소에서 지웁니다. 새로고침 때 로그인 화면이 1초쯤 보일 수 있습니다.
 - **Gemini 무료 사용량**: 초과하면 `gemini-3.5-flash-lite`로 자동 전환하고, 둘 다 초과하면 짧은 안내 문구를 보여 줍니다. AI 추천은 모델 투표로 대체됩니다.
-- **사전 학습 모델의 클래스 한계**: CNN·YOLO는 과제 요구대로 추가 학습 없이 사전 학습 모델을 사용합니다. YOLO(COCO 80)는 레몬·키위 같은 클래스가 없어 비슷한 클래스로 인식할 수 있어, 'orange'는 ResNet으로 이름을 다시 확인합니다. 근본적으로는 해당 데이터로 파인튜닝하는 것이 향후 과제입니다.
+- **사전 학습 모델의 클래스 한계**: CNN·YOLO는 과제 요구대로 추가 학습 없이 사전 학습 모델을 사용합니다. YOLO(COCO 80)는 레몬·키위처럼 80개 클래스에 없는 물체를 비슷한 클래스로 인식할 수 있습니다. 근본적으로는 해당 데이터로 파인튜닝하는 것이 향후 과제입니다.
 - **메모리**: 무료 플랜 RAM이 제한되어 CNN·YOLO 모델은 최근 2개씩만 메모리에 유지합니다. 처음 쓰는 모델은 다운로드·로딩 때문에 느릴 수 있습니다.
 - 샘플 이미지는 공개 저장소(ImageNet sample images, TensorFlow·PyTorch 예제)에서 가져와 수업 시연용으로만 사용합니다.

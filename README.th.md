@@ -44,7 +44,6 @@
 - **✨ AI แนะนำ**: Gemini ดูรูปและ**ผลลัพธ์จริง**ของทั้ง 4 โมเดล แล้วเลือกตัวที่แม่นที่สุด ถ้าใช้ Gemini ไม่ได้จะให้โมเดล**โหวต** (ผลที่ตรงกับโมเดลอื่นมากที่สุด)
 - **🔥 Grad-CAM (CNN)**: heatmap ว่าโมเดลดูตรงไหนของรูป
 - **📊 SHAP (Titanic)**: ตัวแปรไหนดันไปทาง รอด/ไม่รอด (TreeSHAP ของ XGBoost ผลรวมตรงกับความน่าจะเป็นที่ทำนาย)
-- **🔁 แก้ชื่อผลไม้ของ YOLO**: COCO ไม่มีมะนาว มะนาวเขียว หรือกีวี กล่องที่ขึ้นว่า "orange" จึงตรวจซ้ำด้วย ResNet-18 (ImageNet) ถ้าไม่มั่นใจทั้งคู่จะแสดง "ผลไม้ที่ไม่รู้จัก"
 - **แสดงเหตุผล**: CNN แสดง ImageNet Top-5, YOLO แสดงความมั่นใจและพิกัดของแต่ละวัตถุ — ข้อความอธิบายเปลี่ยนตามโมเดลที่ใช้
 
 ### 1-3. ผู้ใช้ · แอดมิน
@@ -87,7 +86,7 @@ y2s2-final-term-project/
 │   ├── agent.py  tools.py  schemas.py  settings.py   # Gemini agent
 │   ├── ml/    (predict.py + SHAP, router.py, MovieLens, figures/)
 │   ├── cnn/   (model.py, gradcam.py, router.py)
-│   ├── yolo/  (model.py, refine.py, router.py, yolov8n.pt)
+│   ├── yolo/  (model.py, router.py, yolov8n.pt)
 │   └── rag/   (service.py, router.py)
 ├── frontend/
 │   ├── app.py            # View (Streamlit): ล็อกอิน + 12 หน้า, 3 ภาษา, 4 ธีม
@@ -105,7 +104,7 @@ y2s2-final-term-project/
 |------|--------|------|
 | **View** | หน้าจอที่ผู้ใช้เห็นและกด | `frontend/app.py` (Streamlit) |
 | **Controller** | รับคำขอ ตรวจล็อกอิน/สิทธิ์ แล้วเรียกโมเดลที่ถูกต้อง | `router.py` แต่ละตัว, `main.py`, `cv_main.py`, `auth.py`, `support.py`, `activity.py`, `admin_tools.py` (FastAPI) |
-| **Model** | โมเดล AI, ตรรกะ, ข้อมูล | `model.py`, `service.py`, `predict.py`, `agent.py`, `gradcam.py`, `refine.py`, `storage.py` (SQLite) |
+| **Model** | โมเดล AI, ตรรกะ, ข้อมูล | `model.py`, `service.py`, `predict.py`, `agent.py`, `gradcam.py`, `storage.py` (SQLite) |
 
 **ลำดับการทำงาน**: Streamlit → HTTP (Bearer token) → FastAPI router → โมเดล / SQLite → JSON → Streamlit
 
@@ -276,6 +275,6 @@ cloudflared tunnel --url http://127.0.0.1:8502
 - **เอกสาร RAG** อยู่ใน vector store บนหน่วยความจำ ต้องอัปโหลดใหม่เมื่อเซิร์ฟเวอร์รีสตาร์ท
 - **คุกกี้**: บน Streamlit Cloud เซิร์ฟเวอร์อ่านคุกกี้เองไม่ได้ จึงให้ JS ในเบราว์เซอร์อ่านคุกกี้แล้วส่งผ่าน `?resume=` ครั้งเดียวและลบออกจาก URL ทันที ตอนรีเฟรชอาจเห็นหน้าล็อกอินประมาณ 1 วินาที
 - **โควตาฟรีของ Gemini**: ถ้าเกินจะสลับไป `gemini-3.5-flash-lite` อัตโนมัติ ถ้าเกินทั้งคู่จะแสดงข้อความแจ้งสั้น ๆ และ AI แนะนำจะใช้การโหวตของโมเดลแทน
-- **ข้อจำกัดคลาสของโมเดล pretrained**: ตามโจทย์ CNN และ YOLO ใช้โมเดล pretrained โดยไม่เทรนเพิ่ม YOLO (COCO 80) ไม่มีคลาสอย่างมะนาวหรือกีวี จึงอาจทายเป็นคลาสที่คล้าย กล่อง "orange" จึงตรวจซ้ำด้วย ResNet การ fine-tune ด้วยข้อมูลเหล่านี้เป็นงานในอนาคต
+- **ข้อจำกัดคลาสของโมเดล pretrained**: ตามโจทย์ CNN และ YOLO ใช้โมเดล pretrained โดยไม่เทรนเพิ่ม YOLO (COCO 80) อาจทายวัตถุที่ไม่อยู่ใน 80 คลาส เช่น มะนาวหรือกีวี เป็นคลาสที่คล้ายกัน การ fine-tune ด้วยข้อมูลเหล่านี้เป็นงานในอนาคต
 - **หน่วยความจำ**: แพลนฟรี RAM จำกัด จึงเก็บโมเดล CNN และ YOLO ไว้ในหน่วยความจำแค่ 2 ตัวล่าสุด โมเดลที่ใช้ครั้งแรกอาจช้า (ดาวน์โหลดและโหลด)
 - รูปตัวอย่างมาจากคลังสาธารณะ (ImageNet sample images, ตัวอย่างของ TensorFlow/PyTorch) ใช้เพื่อสาธิตในคลาสเท่านั้น

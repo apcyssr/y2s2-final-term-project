@@ -44,7 +44,6 @@ An integrated AI & data analytics web app built with FastAPI (backend) + Streaml
 - **✨ AI recommendation**: Gemini looks at the image and the **actual outputs** of all 4 models and picks the most accurate one. Without Gemini, the models **vote** (the result most other models agree with)
 - **🔥 Grad-CAM (CNN)**: heatmap of where the model looked
 - **📊 SHAP (Titanic)**: which features pushed toward survived/died (XGBoost built-in TreeSHAP; the sum matches the predicted probability)
-- **🔁 YOLO fruit relabeling**: COCO has no lemon, lime or kiwi, so boxes labeled "orange" are re-checked with ResNet-18 (ImageNet); if neither is confident, it shows "unknown fruit"
 - **Evidence shown**: CNN ImageNet Top-5, YOLO per-object confidence and coordinates — help text changes to match the model used
 
 ### 1-3. Users · Admin
@@ -87,7 +86,7 @@ y2s2-final-term-project/
 │   ├── agent.py  tools.py  schemas.py  settings.py   # Gemini agent
 │   ├── ml/    (predict.py + SHAP, router.py, MovieLens, figures/)
 │   ├── cnn/   (model.py, gradcam.py, router.py)
-│   ├── yolo/  (model.py, refine.py, router.py, yolov8n.pt)
+│   ├── yolo/  (model.py, router.py, yolov8n.pt)
 │   └── rag/   (service.py, router.py)
 ├── frontend/
 │   ├── app.py            # View (Streamlit): login + 12 pages, 3 languages, 4 themes
@@ -105,7 +104,7 @@ y2s2-final-term-project/
 |-------|------|-------|
 | **View** | What the user sees and clicks | `frontend/app.py` (Streamlit) |
 | **Controller** | Receives requests, checks login/permissions, calls the right model | each `router.py`, `main.py`, `cv_main.py`, `auth.py`, `support.py`, `activity.py`, `admin_tools.py` (FastAPI) |
-| **Model** | AI models, business logic, data | `model.py`, `service.py`, `predict.py`, `agent.py`, `gradcam.py`, `refine.py`, `storage.py` (SQLite) |
+| **Model** | AI models, business logic, data | `model.py`, `service.py`, `predict.py`, `agent.py`, `gradcam.py`, `storage.py` (SQLite) |
 
 **Flow**: Streamlit → HTTP (Bearer token) → FastAPI router → model / SQLite → JSON → Streamlit
 
@@ -276,6 +275,6 @@ System status (versions of both backends, warm-up), usage and sign-up charts, lo
 - **RAG documents** live in an in-memory vector store and must be re-uploaded after a server restart.
 - **Cookies**: on Streamlit Cloud the server cannot read cookies directly, so browser JS reads the cookie, passes it once as `?resume=`, and removes it from the URL right away. The login screen may show for about a second on refresh.
 - **Gemini free quota**: when exceeded, it switches to `gemini-3.5-flash-lite` automatically; if both are exceeded, a short notice is shown. AI recommendation falls back to the model vote.
-- **Class limits of pretrained models**: as the assignment requires, CNN and YOLO use pretrained models without extra training. YOLO (COCO 80) has no classes such as lemon or kiwi and may detect them as similar classes, so "orange" is re-checked with ResNet. Fine-tuning on such data is future work.
+- **Class limits of pretrained models**: as the assignment requires, CNN and YOLO use pretrained models without extra training. YOLO (COCO 80) may detect objects outside its 80 classes, such as lemon or kiwi, as similar classes. Fine-tuning on such data is future work.
 - **Memory**: the free plan has limited RAM, so only the 2 most recent CNN and YOLO models are kept in memory. A model used for the first time can be slow (download and loading).
 - Sample images come from public repositories (ImageNet sample images, TensorFlow/PyTorch examples) and are used only for the class demo.
