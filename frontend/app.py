@@ -438,6 +438,8 @@ table.htable tr.best td {{ font-weight: 700; color: {BLUE}; }}
 .stApp [class*="st-key-authlink_"] button p {{ font-size: 1.02rem; color: var(--text); }}
 .stApp [class*="st-key-authlink_"] button:hover p {{ text-decoration: underline; }}
 .stApp [class*="st-key-authright"] {{ align-items: flex-end; }}
+.stApp [class*="st-key-authcenter"] {{ align-items: center; margin-top: .4rem; }}
+.stApp [class*="st-key-authlink_contact"] button p {{ font-weight: 700; color: {BLUE}; }}
 .theme-title {{ font-size: 1.3rem; font-weight: 800; margin: 0 0 .6rem; color: var(--text); }}
 </style>"""
 
@@ -694,6 +696,41 @@ TEXT = {
                "안녕하세요, 비밀번호를 잊어버렸어요. 재설정 부탁드립니다.",
                "สวัสดีค่ะ ลืมรหัสผ่าน รบกวนช่วยรีเซ็ตให้หน่อยค่ะ"],
     "send_admin": ["Send to admin", "관리자에게 보내기", "ส่งถึงแอดมิน"],
+    "recover_title": ["Reset with your recovery code", "복구 코드로 재설정", "รีเซ็ตด้วยรหัสกู้คืน"],
+    "recover_sub": ["Enter your user ID and the recovery code you got at sign-up to get a temporary password.",
+                    "가입할 때 받은 복구 코드와 아이디를 넣으면 임시 비밀번호를 받을 수 있어요.",
+                    "ใส่ไอดีกับรหัสกู้คืนที่ได้ตอนสมัคร เพื่อรับรหัสผ่านชั่วคราว"],
+    "recovery_code": ["Recovery code", "복구 코드", "รหัสกู้คืน"],
+    "get_temp": ["Get a temporary password", "임시 비밀번호 받기", "รับรหัสผ่านชั่วคราว"],
+    "temp_pw": ["Temporary password", "임시 비밀번호", "รหัสผ่านชั่วคราว"],
+    "new_recovery": ["Your NEW recovery code (the old one no longer works)",
+                     "새 복구 코드 (예전 코드는 더 이상 쓸 수 없어요)",
+                     "รหัสกู้คืนใหม่ (รหัสเดิมใช้ไม่ได้แล้ว)"],
+    "change_after": ["Log in with the temporary password, then change it in the 👤 menu.",
+                     "임시 비밀번호로 로그인한 뒤 👤 메뉴에서 비밀번호를 바꾸세요.",
+                     "ล็อกอินด้วยรหัสชั่วคราว แล้วเปลี่ยนรหัสในเมนู 👤"],
+    "no_recovery": ["No recovery code? Chat with the admin below 👇",
+                    "복구 코드가 없나요? 아래에서 관리자와 채팅하세요 👇",
+                    "ไม่มีรหัสกู้คืน? คุยกับแอดมินด้านล่าง 👇"],
+    "recovery_notice": ["Save this recovery code now. If you forget your password, it gives you a temporary one. "
+                        "It is shown only once.",
+                        "지금 이 복구 코드를 저장하세요. 비밀번호를 잊었을 때 임시 비밀번호를 받을 수 있어요. "
+                        "한 번만 보여 줍니다.",
+                        "บันทึกรหัสกู้คืนนี้ไว้ตอนนี้ ถ้าลืมรหัสผ่านจะใช้รับรหัสชั่วคราวได้ แสดงแค่ครั้งเดียว"],
+    "saved_it": ["I saved it", "저장했어요", "บันทึกแล้ว"],
+    "change_pw": ["🔒 Change password", "🔒 비밀번호 변경", "🔒 เปลี่ยนรหัสผ่าน"],
+    "cur_pw": ["Current password", "현재 비밀번호", "รหัสผ่านปัจจุบัน"],
+    "new_pw": ["New password (6+ characters)", "새 비밀번호 (6자 이상)", "รหัสผ่านใหม่ (6 ตัวขึ้นไป)"],
+    "contact_guest": ["💬 Contact admin (no login needed)", "💬 관리자 문의 (로그인 없이 가능)",
+                      "💬 ติดต่อแอดมิน (ไม่ต้องล็อกอิน)"],
+    "your_code": ["Your chat code:", "내 문의 코드:", "รหัสแชทของคุณ:"],
+    "save_code": ["save it to come back to this chat later", "나중에 이 대화를 다시 보려면 저장하세요",
+                  "จดไว้เพื่อกลับมาคุยต่อภายหลัง"],
+    "new_chat": ["Start a new chat", "새 문의 시작", "เริ่มแชทใหม่"],
+    "have_code": ["Already have a code? Continue your chat", "코드가 있나요? 대화 이어 하기",
+                  "มีรหัสแล้ว? คุยต่อ"],
+    "open_chat": ["Open", "열기", "เปิด"],
+    "enter_id": ["Please enter your user ID first", "먼저 아이디를 입력하세요", "กรุณากรอกไอดีก่อน"],
     "ticket_sent": ["Sent! Keep this code to check the reply:", "전송됨! 답변 확인용 코드를 저장하세요:",
                     "ส่งแล้ว! จดรหัสนี้ไว้เพื่อดูคำตอบ:"],
     "check_reply": ["Check a reply with your code", "코드로 답변 확인", "ดูคำตอบด้วยรหัส"],
@@ -1259,6 +1296,14 @@ def user_menu():
             st.button(t("admin_page"), key="menu_admin", on_click=go, args=("admin",))
         else:
             st.button(t("contact_admin"), key="menu_support", on_click=go, args=("support",))
+        with st.expander(t("change_pw")):
+            with st.form("chpw_form", border=False, clear_on_submit=True):
+                old = st.text_input(t("cur_pw"), type="password", key="chpw_old")
+                new = st.text_input(t("new_pw"), type="password", key="chpw_new")
+                if st.form_submit_button(t("save")):
+                    if call("POST", "/api/auth/change-password",
+                            json={"old_password": old, "new_password": new}):
+                        st.success(t("pw_changed"))
         st.button(t("logout"), key="menu_logout", on_click=logout)
 
 
@@ -1299,6 +1344,12 @@ def site_header(show_nav: bool = True):
 def top_bar(back=None):
     """모든 페이지 위쪽 헤더 (+ ML 하위 페이지는 ← ML) / ส่วนหัวทุกหน้า"""
     site_header()
+    code = st.session_state.get("recovery_notice")
+    if code:                                       # 가입 직후 복구 코드 안내 / แจ้งรหัสกู้คืนหลังสมัคร
+        with st.container(key="card_recovery_notice"):
+            st.warning(f'🔑 {t("recovery_notice")}\n\n### `{code}`')
+            st.button(t("saved_it"), key="btn_saved_it", type="primary",
+                      on_click=lambda: st.session_state.pop("recovery_notice", None))
     if back:
         st.button(f"← {back[1]}", key="back_btn", on_click=go, args=(back[0],))
 
@@ -1715,17 +1766,21 @@ def _do_auth(kind: str, username: str, password: str):
     if res:
         st.session_state.token = res["token"]
         st.session_state.user = res["user"]
+        if res.get("recovery_code"):                 # 회원가입 직후 한 번만 / แสดงครั้งเดียวหลังสมัคร
+            st.session_state.recovery_notice = res["recovery_code"]
         st.session_state.pop("auth_msg", None)
         st.rerun()
 
 
 def _auth_mode(mode: str):
     st.session_state.auth_mode = mode
-    st.session_state.pop("show_forgot", None)
+    st.session_state.pop("show_guest", None)
 
 
-def _toggle_forgot():
-    st.session_state.show_forgot = not st.session_state.get("show_forgot", False)
+def _toggle_guest(topic: str):
+    """'비밀번호 분실' / '관리자 문의' 열고 닫기 / เปิด-ปิดแชทติดต่อแอดมิน"""
+    cur = st.session_state.get("show_guest")
+    st.session_state.show_guest = None if cur == topic else topic
 
 
 def page_login():
@@ -1750,9 +1805,15 @@ def page_login():
             a, b = st.columns(2)
             a.button(t("signup_link"), key="authlink_signup", on_click=_auth_mode, args=("register",))
             with b, st.container(key="authright"):
-                st.button(t("forgot"), key="authlink_forgot", on_click=_toggle_forgot)
-            if st.session_state.get("show_forgot"):
-                forgot_box()
+                st.button(t("forgot"), key="authlink_forgot", on_click=_toggle_guest, args=("password",))
+            with st.container(key="authcenter"):
+                st.button(t("contact_guest"), key="authlink_contact", on_click=_toggle_guest, args=("other",))
+            if st.session_state.get("show_guest") == "password":
+                recover_box()
+                st.markdown(f'<div class="muted" style="text-align:center;margin:.8rem 0">'
+                            f'{t("no_recovery")}</div>', unsafe_allow_html=True)
+            if st.session_state.get("show_guest"):
+                guest_chat(st.session_state.show_guest)
         else:
             with st.form("register_form", border=False):
                 u = st.text_input(t("username"), key="su_user", placeholder=t("username"),
@@ -1790,31 +1851,83 @@ def status_label(status: str) -> str:
     return f'{STATUS_DOT.get(status, "⚪")} {t("st_" + status)}'
 
 
-def forgot_box():
-    """로그인 전 문의 폼 + 코드로 답변 확인 / ฟอร์มติดต่อก่อนล็อกอิน + ดูคำตอบด้วยรหัส"""
-    st.info(t("forgot_msg"))
-    with st.form("forgot_form", border=False, clear_on_submit=False):
-        u = st.text_input(t("username"), value=st.session_state.get("li_user", ""), key="fg_user",
-                          placeholder=t("username"), label_visibility="collapsed")
-        msg = st.text_area(t("write_msg"), value=t("pw_req"), key="fg_msg", height=90,
-                           label_visibility="collapsed")
-        if st.form_submit_button(t("send_admin")):
-            res = call("POST", "/api/support/tickets",
-                       json={"username": u, "topic": "password", "message": msg})
-            if res:
-                st.session_state.fg_code = res["code"]
-    if st.session_state.get("fg_code"):
-        st.success(f'{t("ticket_sent")} **{st.session_state.fg_code}**')
-    with st.expander(t("check_reply")):
-        a, b = st.columns([3, 1], vertical_alignment="bottom")
-        code = a.text_input(t("code"), value=st.session_state.get("fg_code", ""), key="fg_check")
-        if b.button(t("check"), key="authlink_check") and code.strip():
-            tk = call("GET", f"/api/support/tickets/{code.strip().upper()}")
-            if tk:
-                st.markdown(status_label(tk["status"]))
-                render_chat(tk)
-                if not any(m["sender"] == "admin" for m in tk["messages"]):
-                    st.caption(t("no_reply_yet"))
+def recover_box():
+    """복구 코드로 임시 비밀번호 받기 / ใช้รหัสกู้คืนรับรหัสผ่านชั่วคราว"""
+    with st.container(key="card_recover"):
+        st.markdown(f'<div style="font-size:1.25rem;font-weight:800">🔑 {t("recover_title")}</div>'
+                    f'<div class="muted">{t("recover_sub")}</div>', unsafe_allow_html=True)
+        with st.form("recover_form", border=False):
+            u = st.text_input(t("username"), key="rc_user", placeholder=t("username"),
+                              label_visibility="collapsed")
+            c = st.text_input(t("recovery_code"), key="rc_code", placeholder="XXXX-XXXX-XXXX",
+                              label_visibility="collapsed")
+            if st.form_submit_button(t("get_temp")):
+                res = call("POST", "/api/auth/recover", json={"username": u, "recovery_code": c})
+                if res:
+                    st.session_state.recover_result = res
+        r = st.session_state.get("recover_result")
+        if r:
+            st.success(f'{t("temp_pw")}: **{r["temp_password"]}**\n\n'
+                       f'{t("new_recovery")}: **{r["recovery_code"]}**\n\n{t("change_after")}')
+
+
+def _guest_open(code: str):
+    st.session_state.guest_code = code.strip().upper()
+
+
+def _guest_reset():
+    st.session_state.pop("guest_code", None)
+
+
+def guest_chat(topic: str):
+    """로그인 없이 관리자와 채팅 (확인 코드로 이어서 대화)
+    คุยกับแอดมินได้โดยไม่ต้องล็อกอิน (ใช้รหัสเพื่อคุยต่อ)"""
+    with st.container(key="card_guest"):
+        st.markdown(f'<div style="font-size:1.25rem;font-weight:800">{t("contact_admin")}</div>',
+                    unsafe_allow_html=True)
+        code = st.session_state.get("guest_code")
+        if code:
+            tk = call("GET", f"/api/support/tickets/{code}")
+            if not tk:
+                _guest_reset()
+                return
+            st.success(f'{t("your_code")} **{code}** — {t("save_code")}')
+            st.markdown(f'**{t("tp_" + tk["topic"])}** · {status_label(tk["status"])} · {html.escape(tk["username"])}')
+            render_chat(tk)
+            if not any(m["sender"] == "admin" for m in tk["messages"]):
+                st.caption(t("no_reply_yet"))
+            text = st.chat_input(t("write_msg"), key="guest_more")
+            if text and call("POST", f"/api/support/tickets/{code}/messages", json={"text": text}):
+                st.rerun()
+            a, b = st.columns(2)
+            a.button(t("refresh"), key="guest_refresh")
+            b.button(t("new_chat"), key="guest_new", on_click=_guest_reset)
+        else:
+            if topic == "password":
+                st.info(t("forgot_msg"))
+            st.text_input(t("username"), key="guest_user", placeholder=t("username"),
+                          label_visibility="collapsed")
+            st.selectbox(t("topic"), TOPIC_KEYS, index=TOPIC_KEYS.index(topic),
+                         format_func=lambda k: t("tp_" + k), key=f"guest_topic_{topic}")
+            if topic == "password":
+                st.caption(f'💡 {t("pw_req")}')
+            text = st.chat_input(t("write_msg"), key="guest_first")
+            if text:
+                user = st.session_state.get("guest_user", "").strip()
+                if not user:
+                    st.warning(t("enter_id"))
+                else:
+                    res = call("POST", "/api/support/tickets",
+                               json={"username": user, "topic": st.session_state[f"guest_topic_{topic}"],
+                                     "message": text})
+                    if res:
+                        _guest_open(res["code"])
+                        st.rerun()
+            with st.expander(t("have_code")):
+                c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
+                c1.text_input(t("code"), key="guest_code_in")
+                c2.button(t("open_chat"), key="guest_code_open",
+                          on_click=lambda: _guest_open(st.session_state.get("guest_code_in", "")))
 
 
 def page_support():

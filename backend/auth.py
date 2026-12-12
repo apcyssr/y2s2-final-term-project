@@ -55,6 +55,11 @@ def init_db():
             user_id INTEGER NOT NULL,
             expires_at TEXT NOT NULL);
         """)
+        cols = [r["name"] for r in c.execute("PRAGMA table_info(users)")]
+        if "recovery_hash" not in cols:          # 복구 코드 칸 추가 / เพิ่มคอลัมน์รหัสกู้คืน
+            c.execute("ALTER TABLE users ADD COLUMN recovery_hash TEXT")
+        c.execute("""CREATE TABLE IF NOT EXISTS recover_attempts (
+            username TEXT NOT NULL, at TEXT NOT NULL)""")
     _ensure_admin()
 
 
@@ -150,15 +155,72 @@ def register(body: Credentials):
         raise HTTPException(422, "아이디는 영문·숫자·_ 3~20자 / username: 3–20 letters, numbers, _")
     if len(body.password) < 6:
         raise HTTPException(422, "비밀번호는 6자 이상 / password: at least 6 characters")
+    recovery = _new_recovery_code()
     try:
         with _lock, _conn() as c:
-            cur = c.execute("INSERT INTO users(username, pw_hash, role, created_at) VALUES (?,?,?,?)",
-                            (name, hash_password(body.password), "user", _now()))
+            cur = c.execute("INSERT INTO users(username, pw_hash, role, created_at, recovery_hash) "
+                            "VALUES (?,?,?,?,?)",
+                            (name, hash_password(body.password), "user", _now(), hash_password(recovery)))
             uid = cur.lastrowid
     except sqlite3.IntegrityError:
         raise HTTPException(409, "이미 있는 아이디입니다 / username already taken")
     token = _new_session(uid)
-    return {"token": token, "user": get_user(uid)}
+    # 복구 코드는 이때 한 번만 보여줌 / แสดงรหัสกู้คืนครั้งเดียวตอนสมัคร
+    return {"token": token, "user": get_user(uid), "recovery_code": recovery}
+
+
+def _new_recovery_code() -> str:
+    raw = secrets.token_hex(6).upper()                         # 12자리 / 12 ตัว
+    return "-".join(raw[i:i + 4] for i in range(0, 12, 4))     # 예: 3F9A-0C21-B7E4
+
+
+class RecoverIn(BaseModel):
+    username: str
+    recovery_code: str
+
+
+@router.post("/api/auth/recover")
+def recover(body: RecoverIn):
+    """복구 코드가 맞으면 임시 비밀번호 발급 (아이디만으로는 불가 → 남의 계정 탈취 방지)
+    รหัสกู้คืนถูก → ได้รหัสผ่านชั่วคราว (ใช้ไอดีอย่างเดียวไม่ได้ กันคนอื่นมารีเซ็ตบัญชีเรา)"""
+    name = body.username.strip()
+    since = (datetime.now() - timedelta(minutes=15)).isoformat(timespec="seconds")
+    with _lock, _conn() as c:
+        tries = c.execute("SELECT COUNT(*) FROM recover_attempts WHERE username=? AND at > ?",
+                          (name, since)).fetchone()[0]
+        if tries >= 5:                                         # 15분에 5번까지 / 5 ครั้งต่อ 15 นาที
+            raise HTTPException(429, "시도가 너무 많습니다. 15분 후 다시 시도하세요 / too many tries, wait 15 min")
+        c.execute("INSERT INTO recover_attempts VALUES (?,?)", (name, _now()))
+        row = c.execute("SELECT * FROM users WHERE username=?", (name,)).fetchone()
+    code = body.recovery_code.strip().upper().replace(" ", "")
+    if not row or not row["recovery_hash"] or not verify_password(code, row["recovery_hash"]):
+        raise HTTPException(401, "아이디 또는 복구 코드가 틀렸습니다 / wrong user ID or recovery code")
+    temp = secrets.token_urlsafe(8)                            # 임시 비밀번호 / รหัสชั่วคราว
+    new_recovery = _new_recovery_code()                        # 쓴 코드는 폐기 / ใช้แล้วเปลี่ยนใหม่
+    with _lock, _conn() as c:
+        c.execute("UPDATE users SET pw_hash=?, recovery_hash=? WHERE id=?",
+                  (hash_password(temp), hash_password(new_recovery), row["id"]))
+        c.execute("DELETE FROM sessions WHERE user_id=?", (row["id"],))
+    return {"temp_password": temp, "recovery_code": new_recovery}
+
+
+class ChangePwIn(BaseModel):
+    old_password: str
+    new_password: str
+
+
+@router.post("/api/auth/change-password")
+def change_password(body: ChangePwIn, user: dict = Depends(current_user)):
+    """임시 비밀번호로 로그인 후 내 비밀번호 바꾸기 / เปลี่ยนรหัสผ่านของตัวเอง"""
+    if len(body.new_password) < 6:
+        raise HTTPException(422, "비밀번호는 6자 이상 / password: at least 6 characters")
+    with _conn() as c:
+        row = c.execute("SELECT pw_hash FROM users WHERE id=?", (user["id"],)).fetchone()
+    if not verify_password(body.old_password, row["pw_hash"]):
+        raise HTTPException(400, "현재 비밀번호가 틀렸습니다 / current password is wrong")
+    with _lock, _conn() as c:
+        c.execute("UPDATE users SET pw_hash=? WHERE id=?", (hash_password(body.new_password), user["id"]))
+    return {"ok": True}
 
 
 @router.post("/api/auth/login")
