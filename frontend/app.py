@@ -68,7 +68,7 @@ BLUE, GRAY_BG, PURPLE, CIRCLE = "#0088FF", "#F2F2F7", "#65558F", "#ECE6F0"
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap');
-.stApp *:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded) {{
+.stApp *:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded):not([role="img"]) {{
     font-family: 'Roboto', sans-serif !important; }}
 .stApp {{ background: #FEF7FF; }}
 header[data-testid="stHeader"] {{ background: transparent; }}
@@ -236,6 +236,20 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 .info-strip {{ background: #F2F2F7; margin: .2rem -3rem 1.6rem; padding: .75rem 3rem;
     display: flex; gap: 2.6rem; flex-wrap: wrap; font-size: .95rem; color: #1D1B20;
     border-top: 1px solid #E5E5EA; }}
+
+/* header right: Username 👤  ENG 🌐 (테두리 없는 글자 버튼 / ปุ่มตัวหนังสือไม่มีกรอบ) */
+[class*="st-key-hright"] {{ flex-direction: row !important; justify-content: flex-end;
+    align-items: center; gap: 1.8rem !important; }}
+[class*="st-key-hright"] > div {{ flex: 0 0 auto !important; width: auto !important; }}
+[class*="st-key-hright"] [data-testid="stPopover"] > div > button {{ background: transparent !important;
+    border: none !important; box-shadow: none !important; padding: 0 !important; width: auto; min-height: 0; }}
+[class*="st-key-hright"] [data-testid="stPopover"] > div > button p {{ font-size: 1.2rem; font-weight: 800;
+    color: #1D1B20; display: flex; align-items: center; gap: .7rem; }}
+[class*="st-key-hright"] [data-testid="stPopover"] > div > button span[role="img"] {{
+    font-size: 2rem !important; color: inherit; }}
+[class*="st-key-hright"] [data-testid="stPopover"] > div > button [data-testid="stIconMaterial"] {{
+    display: none; }}   /* 화살표 숨김 / ซ่อนลูกศร */
+[class*="st-key-hright"] [data-testid="stPopover"] > div > button:hover p {{ color: {BLUE}; }}
 
 /* 5. footer */
 .footer {{ margin: 3rem -3rem -3rem; padding: 2rem 3rem 2.2rem; background: #F2F2F7;
@@ -491,9 +505,12 @@ def t(key: str) -> str:
     return TEXT[key][list(LANGS).index(lang if lang in LANGS else "ko")]
 
 
-def _set_lang():
-    st.session_state.lang = st.session_state.lang_sel
-    st.query_params["lang"] = st.session_state.lang
+LANG_SHORT = {"en": "ENG", "ko": "한", "th": "ไทย"}
+
+
+def _set_lang(code: str):
+    st.session_state.lang = code
+    st.query_params["lang"] = code
 
 
 with st.spinner(t("backend_starting")):
@@ -859,19 +876,23 @@ def logout():
     go("home")
 
 
-def lang_select(col):
-    col.selectbox("Language", list(LANGS), format_func=LANGS.get, key="lang_sel",
-                  index=list(LANGS).index(st.session_state.get("lang", "ko")),
-                  on_change=_set_lang, label_visibility="collapsed")
+def lang_menu():
+    """ENG / 한 / ไทย + 🌐 — 누르면 언어 선택 / กดแล้วเลือกภาษา"""
+    cur = st.session_state.get("lang", "ko")
+    with st.popover(f"{LANG_SHORT[cur]} :material/language:"):
+        for code, name in LANGS.items():
+            st.button(("✓ " if code == cur else "") + name, key=f"menu_lang_{code}",
+                      on_click=_set_lang, args=(code,))
 
 
 NAV = ["auto_reply", "ml", "cnn", "yolo", "rag"]
 LOGO = "AI & DATA HUB"
 
 
-def user_menu(col):
+def user_menu():
+    """아이디 + 사람 아이콘 — 누르면 메뉴 / ชื่อผู้ใช้ + ไอคอนคน — กดแล้วเปิดเมนู"""
     user = st.session_state.get("user") or {}
-    with col.popover(f'👤 {user.get("username", "")}'):
+    with st.popover(f'{user.get("username", "")} :material/person_outline:'):
         st.markdown(f'**{html.escape(user.get("username", ""))}** {role_badge(user.get("role", "user"))}',
                     unsafe_allow_html=True)
         if is_admin():
@@ -882,11 +903,12 @@ def user_menu(col):
 def site_header(show_nav: bool = True):
     """위: 로고(클릭 → 홈) + 사용자 + 언어 / 아래: 메뉴 + 회색 정보 띠
     บน: โลโก้ (กด → หน้าหลัก) + ผู้ใช้ + ภาษา / ล่าง: เมนู + แถบข้อมูลสีเทา"""
-    c1, _, c3, c4 = st.columns([3.4, 3.6, 1.6, 1.8], vertical_alignment="center")
+    c1, c2 = st.columns([4, 5], vertical_alignment="center")
     c1.button(LOGO, key="logo_home", on_click=go, args=("home",))
-    if st.session_state.get("token"):
-        user_menu(c3)
-    lang_select(c4)
+    with c2, st.container(key="hright"):
+        if st.session_state.get("token"):
+            user_menu()
+        lang_menu()
     if not show_nav:
         st.markdown('<div class="info-strip"></div>', unsafe_allow_html=True)
         return
