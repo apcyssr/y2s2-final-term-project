@@ -1,0 +1,844 @@
+import base64
+import html
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import streamlit as st
+import requests
+
+from labels_i18n import tr_with_original   # 클래스명 번역 / แปลชื่อคลาส
+
+API = "http://127.0.0.1:8000"      # webhook, agent, ML (xgboost)
+CV_API = "http://127.0.0.1:8001"   # CNN, YOLO (torch)
+
+ROOT = Path(__file__).resolve().parent.parent
+BACKENDS = [("backend.main:app", 8000), ("backend.cv_main:app", 8001)]
+
+
+def _port_open(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sk:
+        sk.settimeout(0.5)
+        return sk.connect_ex(("127.0.0.1", port)) == 0
+
+
+@st.cache_resource
+def _launch_backends():
+    """배포 환경용: 백엔드가 안 떠 있으면 같은 컨테이너에서 직접 실행.
+    (이미 uvicorn을 따로 켜 둔 로컬 환경에서는 건너뜀 / ถ้าเปิดไว้แล้วจะข้าม)"""
+    env = os.environ.copy()
+    try:                                    # Streamlit Cloud Secrets → 환경변수
+        for k, v in st.secrets.items():
+            if isinstance(v, str):
+                env.setdefault(k, v)
+    except Exception:
+        pass
+    procs = []
+    for module, port in BACKENDS:
+        if not _port_open(port):
+            procs.append(subprocess.Popen(
+                [sys.executable, "-m", "uvicorn", module, "--port", str(port)],
+                cwd=ROOT, env=env))
+    return procs
+
+
+def _wait_backends(timeout: int = 120) -> bool:
+    _launch_backends()
+    end = time.time() + timeout
+    while time.time() < end:
+        if all(_port_open(port) for _, port in BACKENDS):
+            return True
+        time.sleep(1)
+    return False
+
+
+st.set_page_config(page_title="AI & Data Analytics Hub", page_icon="🤖", layout="wide")
+
+# ---------------------------------------------------------------------------
+# Theme (Figma 디자인과 같은 색·모양 / สีและรูปทรงเหมือนใน Figma)
+# ---------------------------------------------------------------------------
+BLUE, GRAY_BG, PURPLE, CIRCLE = "#0088FF", "#F2F2F7", "#65558F", "#ECE6F0"
+
+st.markdown(f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap');
+.stApp *:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded) {{
+    font-family: 'Roboto', sans-serif !important; }}
+.stApp {{ background: #FEF7FF; }}
+header[data-testid="stHeader"] {{ background: transparent; }}
+
+/* 장르 태그·슬라이더 = 파란색 / แท็กและสไลเดอร์เป็นสีฟ้า */
+[data-baseweb="tag"] {{ background: {BLUE} !important; border-radius: 16px !important; }}
+[data-baseweb="select"] > div, [data-testid="stNumberInput"] > div > div {{ border: none !important; }}
+[data-testid="stNumberInput"] button {{ background: {GRAY_BG} !important; border: none !important; }}
+[data-testid="stExpander"] details {{ border: none; background: {GRAY_BG}; border-radius: 20px; }}
+.block-container {{ max-width: 1200px; background: #fff; border-radius: 28px;
+    padding: 2rem 3rem 3rem; margin-top: 2.5rem; }}
+.hub-title {{ font-size: 2.1rem; font-weight: 500; color: #1D1B20; margin: .2rem 0 1rem; }}
+.big-title {{ font-size: 3.6rem; font-weight: 500; text-align: center; margin: .5rem 0 1.5rem; }}
+.sec {{ font-size: 1.7rem; font-weight: 600; margin: 1.4rem 0 .6rem; }}
+.sec-c {{ font-size: 2.2rem; font-weight: 700; text-align: center; margin: 2rem 0 1rem; }}
+.label {{ font-size: 1.1rem; margin: .4rem 0; }}
+.muted {{ color: #6B6B78; font-size: .95rem; }}
+
+/* primary button = 파란 알약 / ปุ่มสีฟ้าทรงแคปซูล */
+.stButton > button[kind="primary"], .stFormSubmitButton > button {{
+    background: {BLUE}; border: none; border-radius: 30px; font-weight: 600;
+    padding: .5rem 1.8rem; color: #fff; }}
+.stButton > button[kind="primary"]:hover {{ background: #0070D6; color: #fff; }}
+/* secondary button = 연보라 칩 / ชิปสีม่วงอ่อน */
+.stButton > button[kind="secondary"] {{ background: {CIRCLE}; border: none;
+    border-radius: 20px; color: #49454F; font-weight: 500; }}
+[class*="st-key-btn_"] button {{ width: 100%; }}
+
+/* inputs = 회색 둥근 칸 / ช่องกรอกสีเทาขอบมน */
+[data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
+[data-baseweb="select"] > div, [data-testid="stTextArea"] textarea {{
+    background: {GRAY_BG} !important; border: none !important; border-radius: 30px !important; }}
+[data-testid="stTextArea"] textarea {{ border-radius: 22px !important; }}
+[data-baseweb="input"], [data-baseweb="base-input"] {{ background: transparent !important; border: none !important; }}
+[data-testid="stFileUploaderDropzone"] {{ background: {GRAY_BG}; border: 2px dashed #BFBFCC;
+    border-radius: 30px; padding: 2rem; }}
+
+/* cards = 흰색 + 그림자 / การ์ดสีขาวมีเงา */
+[class*="st-key-card"] {{ background: #fff; border-radius: 30px; padding: 1.6rem 2rem;
+    box-shadow: 0 0 20px rgba(0,0,0,.18); margin: .4rem 0 1rem; }}
+
+/* home module tiles */
+.tile-icon {{ width: 96px; height: 96px; border-radius: 50%; background: {CIRCLE};
+    display: flex; align-items: center; justify-content: center; margin: 0 auto .5rem; }}
+[class*="st-key-nav_"], [class*="st-key-nav_"] .stButton {{ width: 100%; display: flex; justify-content: center; }}
+[class*="st-key-nav_"] button {{ width: 100%; background: transparent !important; justify-content: center;
+    font-weight: 600; color: #1D1B20; }}
+[class*="st-key-btn_open"] button {{ width: 100%; }}
+[class*="st-key-nav_"] button:hover {{ background: {CIRCLE} !important; }}
+.ml-card {{ height: 220px; border-radius: 40px; display: flex; align-items: center;
+    justify-content: center; font-size: 2.4rem; font-weight: 600; margin-bottom: .5rem; }}
+
+.dot {{ display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+    margin-right: 8px; vertical-align: middle; }}
+.chip {{ display: inline-block; background: {GRAY_BG}; border-radius: 16px;
+    padding: 3px 12px; margin: 2px 6px 2px 0; font-size: .85rem; }}
+.result-big {{ font-size: 2.4rem; font-weight: 700; color: {BLUE}; text-align: center; }}
+.result-sub {{ text-align: center; color: #6B6B78; }}
+
+/* 1. home banner */
+.banner {{ background: linear-gradient(120deg, #6750A4 0%, #4F6BED 55%, #0088FF 100%);
+    border-radius: 28px; padding: 2.4rem 2.6rem; color: #fff; margin: .3rem 0 1.6rem;
+    box-shadow: 0 10px 30px rgba(79,107,237,.30); }}
+.banner h1 {{ color: #fff !important; font-size: 2.4rem; font-weight: 700; margin: 0 0 .3rem; padding: 0; }}
+.banner p {{ color: rgba(255,255,255,.88); font-size: 1.1rem; margin: 0 0 1.2rem; }}
+.stat {{ display: inline-block; background: rgba(255,255,255,.18); border-radius: 16px;
+    padding: .45rem 1rem; margin-right: .6rem; font-size: .95rem; }}
+.stat b {{ font-size: 1.2rem; margin-right: .3rem; }}
+
+/* 2·3. module tiles + hover */
+[class*="st-key-tile_"] {{ background: #fff; border-radius: 24px; padding: 1.4rem 1.1rem 1.1rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,.08); transition: transform .18s, box-shadow .18s; height: 100%; }}
+[class*="st-key-tile_"]:hover {{ transform: translateY(-6px); box-shadow: 0 14px 30px rgba(0,0,0,.16); }}
+.mod-icon {{ width: 64px; height: 64px; border-radius: 18px; display: flex;
+    align-items: center; justify-content: center; margin-bottom: .8rem; }}
+.mod-name {{ font-size: 1.15rem; font-weight: 700; color: #1D1B20; margin-bottom: .3rem; }}
+.mod-desc {{ font-size: .88rem; color: #6B6B78; min-height: 2.8rem; margin-bottom: .6rem; }}
+.ml-card {{ transition: transform .18s, box-shadow .18s; }}
+.ml-card:hover {{ transform: translateY(-6px); box-shadow: 0 14px 30px rgba(0,0,0,.16); }}
+
+/* 4. page header */
+.ph {{ display: flex; align-items: center; gap: 1.1rem; margin: .4rem 0 1.4rem; }}
+.ph-icon {{ width: 68px; height: 68px; border-radius: 20px; display: flex;
+    align-items: center; justify-content: center; flex-shrink: 0; }}
+.ph-title {{ font-size: 2.1rem; font-weight: 700; color: #1D1B20; line-height: 1.2; }}
+.ph-desc {{ color: #6B6B78; font-size: 1rem; margin: .15rem 0 .4rem; }}
+.tag {{ display: inline-block; border-radius: 12px; padding: 2px 10px; margin-right: 6px;
+    font-size: .8rem; font-weight: 600; }}
+
+/* ML image cards (clickable) */
+a.img-card {{ display: flex; align-items: center; justify-content: center; height: 300px;
+    border-radius: 40px; background-size: cover !important; background-position: center !important;
+    color: #fff !important; font-size: 3rem; font-weight: 700; text-decoration: none !important;
+    text-shadow: 0 2px 12px rgba(0,0,0,.45); transition: transform .18s, box-shadow .18s; }}
+a.img-card:hover {{ transform: translateY(-6px); box-shadow: 0 16px 34px rgba(0,0,0,.25); }}
+
+/* 5. footer */
+.footer {{ margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid #ECE6F0;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: .6rem;
+    color: #6B6B78; font-size: .9rem; }}
+.footer a {{ color: {BLUE}; text-decoration: none; }}
+</style>
+""", unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------------------
+# 다국어 (English / 한국어 / ไทย) — t("key") 로 현재 언어 문구를 가져옴
+# ---------------------------------------------------------------------------
+LANGS = {"en": "🇺🇸 English", "ko": "🇰🇷 한국어", "th": "🇹🇭 ไทย"}
+
+TEXT = {
+    # common
+    "backend_starting": ["Starting backend... (1–2 min the first time)",
+                         "백엔드 시작 중... (처음에는 1~2분)",
+                         "กำลังเริ่ม backend... (ครั้งแรก 1–2 นาที)"],
+    "backend_not_ready": ["Backend is not ready yet. Please refresh in a moment.",
+                          "백엔드가 아직 준비되지 않았습니다. 잠시 후 새로고침하세요.",
+                          "backend ยังไม่พร้อม กรุณารีเฟรชอีกครั้ง"],
+    "req_failed": ["Request failed", "요청 실패", "คำขอล้มเหลว"],
+    "conn_failed": ["Cannot connect to backend", "백엔드 연결 실패", "เชื่อมต่อ backend ไม่ได้"],
+    "home": ["🏠 Home", "🏠 홈", "🏠 หน้าหลัก"],
+    "analyzing": ["Analyzing...", "분석 중...", "กำลังวิเคราะห์..."],
+    "probability": ["Probability", "확률", "ความน่าจะเป็น"],
+    "details": ["Details", "상세", "รายละเอียด"],
+    # home
+    "hub": ["AI & Data Analytics Hub", "AI·데이터 분석 허브", "ศูนย์รวม AI และการวิเคราะห์ข้อมูล"],
+    "ai_modules": ["AI Modules →", "AI 모듈 →", "โมดูล AI →"],
+    "m_auto_reply": ["Auto Reply (Gemini)", "자동 답변 (Gemini)", "ตอบกลับอัตโนมัติ (Gemini)"],
+    "m_ml": ["Machine Learning", "머신러닝", "แมชชีนเลิร์นนิง"],
+    "m_cnn": ["CNN", "CNN", "CNN"],
+    "m_yolo": ["YOLO", "YOLO", "YOLO"],
+    "m_rag": ["RAG", "RAG", "RAG"],
+    "hub_sub": ["Try 5 AI & data analysis models in one place",
+                "5가지 AI·데이터 분석 모델을 한곳에서 체험하세요",
+                "ทดลองโมเดล AI และการวิเคราะห์ข้อมูล 5 แบบในที่เดียว"],
+    "stat_modules": ["Modules", "모듈", "โมดูล"],
+    "stat_models": ["Models", "모델", "โมเดล"],
+    "open": ["Open →", "열기 →", "เปิด →"],
+    "d_auto_reply": ["Gemini replies to comments automatically via webhook",
+                     "웹훅으로 들어온 댓글에 Gemini가 자동으로 답변",
+                     "Gemini ตอบคอมเมนต์อัตโนมัติผ่าน webhook"],
+    "d_ml": ["Titanic survival & MovieLens preference prediction",
+             "Titanic 생존·MovieLens 영화 선호 예측",
+             "ทำนายการรอดชีวิต Titanic และความชอบหนัง MovieLens"],
+    "d_cnn": ["Classify dog vs. cat images", "개·고양이 이미지 분류", "จำแนกรูปหมาและแมว"],
+    "d_yolo": ["Detect multiple objects in one image", "이미지 속 여러 객체 탐지",
+               "ตรวจจับวัตถุหลายชิ้นในรูปเดียว"],
+    "d_rag": ["Ask questions about your uploaded documents", "업로드한 문서 기반 질의응답",
+              "ถามตอบจากเอกสารที่อัปโหลด"],
+    "made_by": ["Made by", "제작", "จัดทำโดย"],
+    # auto reply
+    "ask_question": ["Ask Question", "질문하기", "ถามคำถาม"],
+    "default_q": ["How do I get a refund?", "환불은 어떻게 하나요?", "ขอคืนเงินได้อย่างไร?"],
+    "author": ["Author", "작성자", "ผู้เขียน"],
+    "comment_id": ["Comment ID", "댓글 ID", "รหัสคอมเมนต์"],
+    "send": ["Send", "보내기", "ส่ง"],
+    "sent": ["Sent", "전송됨", "ส่งแล้ว"],
+    "settings": ["⚙️ Settings", "⚙️ 설정", "⚙️ ตั้งค่า"],
+    "auto_toggle": ["Auto reply", "자동 답장", "ตอบอัตโนมัติ"],
+    "tone": ["Reply tone", "답변 어조", "น้ำเสียงคำตอบ"],
+    "save": ["Save", "저장", "บันทึก"],
+    "saved": ["Saved", "저장됨", "บันทึกแล้ว"],
+    "refresh": ["↻ Refresh", "↻ 새로고침", "↻ รีเฟรช"],
+    "no_comments": ["No comments yet", "댓글이 없습니다", "ยังไม่มีคอมเมนต์"],
+    "total": ["Total", "전체", "ทั้งหมด"],
+    "pending": ["Pending", "대기", "รอดำเนินการ"],
+    "processing": ["Processing", "처리 중", "กำลังประมวลผล"],
+    "completed": ["Completed", "완료", "เสร็จแล้ว"],
+    "failed": ["Failed", "실패", "ล้มเหลว"],
+    "no_reply": ["Not generated yet", "아직 생성되지 않음", "ยังไม่มีคำตอบ"],
+    "retry": ["Retry", "재시도", "ลองใหม่"],
+    # ML
+    "open_titanic": ["Open Titanic →", "Titanic 열기 →", "เปิด Titanic →"],
+    "open_movielens": ["Open MovieLens →", "MovieLens 열기 →", "เปิด MovieLens →"],
+    "model_cmp": ["Model Comparison (5-Fold CV)", "모델 비교 (5-Fold CV)", "เปรียบเทียบโมเดล (5-Fold CV)"],
+    "test_results": ["Test Results", "테스트 결과", "ผลบนชุดทดสอบ"],
+    "prediction": ["Prediction", "예측", "ทำนาย"],
+    "predict": ["Predict", "예측하기", "ทำนาย"],
+    "pred_result": ["Prediction Result", "예측 결과", "ผลการทำนาย"],
+    "survived": ["Survived ✅", "생존 ✅", "รอดชีวิต ✅"],
+    "not_survived": ["Not survived ❌", "사망 ❌", "ไม่รอดชีวิต ❌"],
+    "selected_model": ["Selected model", "선정 모델", "โมเดลที่เลือก"],
+    "fig_fail": ["Failed to load figure", "그림 불러오기 실패", "โหลดรูปไม่ได้"],
+    "gender": ["Gender", "성별", "เพศ"],
+    "age_group": ["Age group", "연령대", "ช่วงอายุ"],
+    "occupation": ["Occupation", "직업", "อาชีพ"],
+    "genre": ["Genre", "장르", "ประเภทหนัง"],
+    "year": ["Release year", "개봉연도", "ปีที่ฉาย"],
+    "genre_warn": ["Select at least one genre", "장르를 1개 이상 선택하세요", "เลือกประเภทอย่างน้อย 1 อย่าง"],
+    "liked": ["Liked 👍", "좋아함 👍", "ชอบ 👍"],
+    "not_liked": ["Not liked 👎", "별로 👎", "ไม่ชอบ 👎"],
+    # CNN
+    "upload_image": ["Upload Image", "이미지 업로드", "อัปโหลดรูปภาพ"],
+    "classify": ["Classify", "분류하기", "จำแนก"],
+    "cnn_hint": ["Upload an image and press Classify", "이미지를 올리고 분류하기를 누르세요",
+                 "อัปโหลดรูปแล้วกดจำแนก"],
+    "pred_class": ["Predicted Class", "예측 클래스", "คลาสที่ทำนาย"],
+    "dog": ["🐕 Dog", "🐕 개", "🐕 หมา"],
+    "cat": ["🐈 Cat", "🐈 고양이", "🐈 แมว"],
+    "other": ["❓ Not a dog or cat", "❓ 개·고양이 아님", "❓ ไม่ใช่หมาหรือแมว"],
+    "dog_p": ["Dog", "개", "หมา"],
+    "cat_p": ["Cat", "고양이", "แมว"],
+    "top5_title": ["🔍 Why this result? — ImageNet Top-5 classes",
+                   "🔍 판단 근거 — ImageNet 상위 5개 클래스",
+                   "🔍 ทำไมได้ผลนี้? — ImageNet 5 อันดับแรก"],
+    "top5_help": ["ResNet-18 scores 1,000 ImageNet classes. The Dog % is the sum of 118 dog-breed classes "
+                  "and the Cat % is the sum of 5 cat classes; a label is shown only when the sum is 50% or more.",
+                  "ResNet-18은 ImageNet 1,000개 클래스의 확률을 계산합니다. 개 확률은 개 품종 118개 클래스의 합, "
+                  "고양이 확률은 고양이 5개 클래스의 합이며, 합이 50% 이상일 때만 개/고양이로 판정합니다.",
+                  "ResNet-18 คำนวณความน่าจะเป็นของ 1,000 คลาสใน ImageNet ค่าหมาคือผลรวมของสายพันธุ์หมา 118 คลาส "
+                  "ค่าแมวคือผลรวมของแมว 5 คลาส และจะตัดสินว่าเป็นหมา/แมวก็ต่อเมื่อผลรวมได้ 50% ขึ้นไป"],
+    # YOLO
+    "conf": ["Confidence threshold", "신뢰도 임계값", "ค่าความเชื่อมั่นขั้นต่ำ"],
+    "detect": ["Detect", "탐지하기", "ตรวจจับ"],
+    "det_result": ["Detection Result", "탐지 결과", "ผลการตรวจจับ"],
+    "original": ["Original", "원본", "ต้นฉบับ"],
+    "det_objects": ["Detected Objects", "탐지된 객체", "วัตถุที่ตรวจพบ"],
+    "yolo_detail_title": ["🔍 Why this result? — confidence & location of each object",
+                          "🔍 판단 근거 — 객체별 신뢰도와 위치",
+                          "🔍 ทำไมได้ผลนี้? — ความมั่นใจและตำแหน่งของแต่ละวัตถุ"],
+    "yolo_detail_help": ["YOLOv8n finds the 80 COCO object classes. Confidence = how sure the model is; "
+                         "only boxes above the threshold are shown. x1, y1 = top-left and x2, y2 = bottom-right "
+                         "corner of the box (pixels). Objects outside the 80 classes (e.g. balloons) may be "
+                         "labeled as the closest class.",
+                         "YOLOv8n은 COCO 데이터셋의 80개 클래스를 찾습니다. 신뢰도는 모델이 얼마나 확신하는지이며, "
+                         "임계값 이상인 박스만 표시합니다. x1, y1은 박스의 왼쪽 위, x2, y2는 오른쪽 아래 좌표(픽셀)입니다. "
+                         "80개 클래스에 없는 물체(예: 풍선)는 가장 비슷한 클래스로 잘못 표시될 수 있습니다.",
+                         "YOLOv8n ค้นหาวัตถุ 80 คลาสของชุดข้อมูล COCO ค่าความมั่นใจคือโมเดลมั่นใจแค่ไหน "
+                         "และจะแสดงเฉพาะกรอบที่เกินค่าขั้นต่ำ x1, y1 คือมุมซ้ายบน x2, y2 คือมุมขวาล่างของกรอบ (พิกเซล) "
+                         "วัตถุที่ไม่อยู่ใน 80 คลาส (เช่น ลูกโป่ง) อาจถูกทายเป็นคลาสที่ใกล้เคียงที่สุด"],
+    "col_object": ["Object", "객체", "วัตถุ"],
+    "col_conf": ["Confidence", "신뢰도", "ความมั่นใจ"],
+    "col_class": ["Class", "클래스", "คลาส"],
+    "col_prob": ["Probability", "확률", "ความน่าจะเป็น"],
+    "no_objects": ["No objects detected. Try a lower threshold.",
+                   "탐지된 객체가 없습니다. 임계값을 낮춰 보세요.",
+                   "ไม่พบวัตถุ ลองลดค่าความเชื่อมั่น"],
+    # RAG
+    "upload_doc": ["Upload Document", "문서 업로드", "อัปโหลดเอกสาร"],
+    "upload": ["Upload", "업로드", "อัปโหลด"],
+    "embedding": ["Embedding...", "임베딩 중...", "กำลังทำ embedding..."],
+    "chunks": ["chunks", "개 조각", "ชิ้น"],
+    "saved_docs": ["📚 Saved documents", "📚 저장된 문서", "📚 เอกสารที่เก็บไว้"],
+    "delete_all": ["Delete all", "전체 삭제", "ลบทั้งหมด"],
+    "no_docs": ["No documents", "문서가 없습니다", "ยังไม่มีเอกสาร"],
+    "q_placeholder": ["Type your question...", "질문을 입력하세요...", "พิมพ์คำถาม..."],
+    "topk": ["Chunks to search (top-k)", "검색 조각 수 (top-k)", "จำนวนชิ้นที่ค้นหา (top-k)"],
+    "enter_q": ["Please enter a question", "질문을 입력하세요", "กรุณากรอกคำถาม"],
+    "answering": ["Generating answer...", "답변 생성 중...", "กำลังสร้างคำตอบ..."],
+    "answer": ["Answer", "답변", "คำตอบ"],
+    "sources": ["Sources", "출처", "แหล่งอ้างอิง"],
+    "source_chunks": ["Source chunks", "근거 조각", "ชิ้นที่ใช้อ้างอิง"],
+}
+
+if "lang" not in st.session_state:
+    ql = st.query_params.get("lang", "ko")
+    st.session_state.lang = ql if ql in LANGS else "ko"
+
+
+def t(key: str) -> str:
+    return TEXT[key][list(LANGS).index(st.session_state.lang)]
+
+
+def _set_lang():
+    st.session_state.lang = st.session_state.lang_sel
+    st.query_params["lang"] = st.session_state.lang
+
+
+with st.spinner(t("backend_starting")):
+    _ready = _wait_backends()
+if not _ready:
+    st.warning(t("backend_not_ready"))
+
+
+def call(method, path, timeout=10, base=None, **kw):
+    try:
+        r = requests.request(method, (base or API) + path, timeout=timeout, **kw)
+        r.raise_for_status()
+        return r.json()
+    except requests.HTTPError as e:
+        detail = ""
+        try:
+            detail = e.response.json().get("detail", "")
+        except Exception:
+            detail = e.response.text[:300]
+        st.error(f"{t('req_failed')} ({e.response.status_code}): {detail}")
+        return None
+    except Exception as e:
+        st.error(f"{t('conn_failed')}: {e}")
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Navigation — URL ?page=...&lang=... 로 유지
+# ---------------------------------------------------------------------------
+PAGES = ["home", "auto_reply", "ml", "ml_titanic", "ml_movielens", "cnn", "yolo", "rag"]
+
+if "page" not in st.session_state:
+    qp = st.query_params.get("page", "home")
+    st.session_state.page = qp if qp in PAGES else "home"
+
+
+def go(page: str):
+    st.session_state.page = page
+    st.query_params["page"] = page
+
+
+def svg(paths: str, size: int = 48, color: str = PURPLE) -> str:
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
+            f'stroke="{color}" stroke-width="1.8" stroke-linecap="round" '
+            f'stroke-linejoin="round">{paths}</svg>')
+
+
+ICONS = {
+    "auto_reply": '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8"/><path d="M8 12h5"/>',
+    "ml": '<path d="M4 20h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16V5"/>',
+    "cnn": '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/>'
+           '<path d="M21 16l-5-5-8 9"/>',
+    "yolo": '<path d="M4 8V4h4"/><path d="M16 4h4v4"/><path d="M20 16v4h-4"/><path d="M8 20H4v-4"/>'
+            '<rect x="8.5" y="8.5" width="7" height="7" rx="1"/>',
+    "rag": '<path d="M13 3H6v18h5"/><path d="M13 3l5 5v3"/><circle cx="16" cy="16" r="3"/>'
+           '<path d="M18.2 18.2L21 21"/>',
+}
+MODULES = ["auto_reply", "ml", "cnn", "yolo", "rag"]
+# 모듈별 색·모델 태그 / สีและชื่อโมเดลของแต่ละโมดูล
+META = {
+    "auto_reply": ("#4F6BED", ["Gemini", "Webhook"]),
+    "ml": ("#F28C1A", ["XGBoost", "scikit-learn"]),
+    "cnn": ("#2EB35C", ["ResNet-18", "PyTorch"]),
+    "yolo": ("#E5484D", ["YOLOv8n", "Ultralytics"]),
+    "rag": ("#13A8A8", ["LangChain", "Gemini Embedding"]),
+}
+GITHUB = "https://github.com/apcyssr/y2s2-final-term-project"
+ASSETS = Path(__file__).resolve().parent / "assets"   # frontend/assets/ 에 이미지 넣기
+MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+        ".webp": "image/webp", ".avif": "image/avif"}
+
+
+@st.cache_data
+def img_uri(name: str):
+    """frontend/assets/<name>.* 이미지를 data URI로 / แปลงรูปเป็น data URI (ไม่มีไฟล์ → None)"""
+    for p in sorted(ASSETS.glob(name + ".*")):
+        if p.suffix.lower() in MIME:
+            return f"data:{MIME[p.suffix.lower()]};base64,{base64.b64encode(p.read_bytes()).decode()}"
+    return None
+
+
+def icon_html(key: str, size: int, color: str) -> str:
+    """auto_reply 는 Gemini 로고(있으면), 나머지는 SVG 아이콘"""
+    if key == "auto_reply" and img_uri("gemini"):
+        return f'<img src="{img_uri("gemini")}" width="{size}" height="{size}">'
+    return svg(ICONS[key], size, color)
+
+
+def link_card(page: str, label: str, img: str, fallback: str):
+    """클릭하면 해당 페이지로 이동하는 이미지 카드 / การ์ดรูปภาพที่กดแล้วไปหน้านั้น"""
+    uri = img_uri(img)
+    bg = (f"background-image:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.45)),url('{uri}')"
+          if uri else f"background:{fallback}")
+    href = f"?page={page}&lang={st.session_state.lang}"
+    st.markdown(f'<a class="img-card" href="{href}" target="_self" style="{bg}">'
+                f'{html.escape(label)}</a>', unsafe_allow_html=True)
+
+st.markdown("<style>" + "".join(
+    f'.st-key-open_{k} button {{ background: {c} !important; color: #fff !important; '
+    f'border: none !important; border-radius: 20px !important; font-weight: 600 !important; width: 100%; }}'
+    for k, (c, _) in META.items()) + "</style>", unsafe_allow_html=True)
+
+
+def tags(names, color):
+    return "".join(f'<span class="tag" style="background:{color}1F;color:{color}">'
+                   f'{html.escape(n)}</span>' for n in names)
+
+
+def page_header(key: str):
+    """4. 아이콘 + 제목 + 설명 + 모델 태그 / ไอคอน + ชื่อ + คำอธิบาย + แท็กโมเดล"""
+    color, models = META[key]
+    st.markdown(
+        f'<div class="ph"><div class="ph-icon" style="background:{color}1F">'
+        f'{icon_html(key, 38, color)}</div><div>'
+        f'<div class="ph-title">{html.escape(t("m_" + key))}</div>'
+        f'<div class="ph-desc">{html.escape(t("d_" + key))}</div>{tags(models, color)}'
+        f'</div></div>', unsafe_allow_html=True)
+
+
+def footer():
+    stack = tags(["FastAPI", "Streamlit", "Docker", "Cloudflare Tunnel"], "#6750A4")
+    st.markdown(
+        f'<div class="footer"><div>{t("made_by")} <b>Saensiri Apichaya</b> · 2555046 · '
+        f'<a href="{GITHUB}" target="_blank">GitHub ↗</a></div><div>{stack}</div></div>',
+        unsafe_allow_html=True)
+
+
+def top_bar(back=None):
+    """모든 페이지 위쪽: 🏠 Home / ← ML 버튼 + 언어 선택"""
+    cols = st.columns([1.4, 1.2, 5.4, 2])
+    if st.session_state.page != "home":
+        cols[0].button(t("home"), key="home_btn", on_click=go, args=("home",))
+    if back:
+        cols[1].button(f"← {back[1]}", key="back_btn", on_click=go, args=(back[0],))
+    cols[3].selectbox("Language", list(LANGS), format_func=LANGS.get, key="lang_sel",
+                      index=list(LANGS).index(st.session_state.lang),
+                      on_change=_set_lang, label_visibility="collapsed")
+
+
+def title(text: str):
+    st.markdown(f'<div class="hub-title">{html.escape(text)}</div>', unsafe_allow_html=True)
+
+
+def sec(text: str, center: bool = False):
+    st.markdown(f'<div class="{"sec-c" if center else "sec"}">{html.escape(text)}</div>',
+                unsafe_allow_html=True)
+
+
+def centered_button(label: str, key: str) -> bool:
+    _, mid, _ = st.columns([2, 1, 2])
+    with mid:
+        return st.button(label, key=f"btn_{key}", type="primary")
+
+
+def result_card(key: str, label: str, value: str, sub: str = ""):
+    with st.container(key=f"card_{key}"):
+        st.markdown(f'<div class="result-sub">{label}</div>'
+                    f'<div class="result-big">{value}</div>'
+                    f'<div class="result-sub">{sub}</div>', unsafe_allow_html=True)
+
+
+def prob_text(p: float) -> str:
+    return f'{t("probability")} {p * 100:.1f}%'
+
+
+# ---------------------------------------------------------------------------
+# Pages
+# ---------------------------------------------------------------------------
+def page_home():
+    top_bar()
+    # 1. banner
+    st.markdown(
+        f'<div class="banner"><h1>{html.escape(t("hub"))}</h1><p>{html.escape(t("hub_sub"))}</p>'
+        f'<span class="stat"><b>5</b>{t("stat_modules")}</span>'
+        f'<span class="stat"><b>6</b>{t("stat_models")}</span>'
+        f'<span class="stat">FastAPI + Streamlit</span></div>', unsafe_allow_html=True)
+    sec(t("ai_modules"))
+    # 2. module cards
+    cols = st.columns(len(MODULES))
+    for col, key in zip(cols, MODULES):
+        color, _ = META[key]
+        with col, st.container(key=f"tile_{key}"):
+            st.markdown(
+                f'<div class="mod-icon" style="background:{color}1F">{icon_html(key, 34, color)}</div>'
+                f'<div class="mod-name">{html.escape(t("m_" + key))}</div>'
+                f'<div class="mod-desc">{html.escape(t("d_" + key))}</div>', unsafe_allow_html=True)
+            st.button(t("open"), key=f"open_{key}", on_click=go, args=(key,))
+
+
+STATUS_COLOR = {"completed": "#2EB35C", "failed": "#E5484D",
+                "processing": "#F2A11A", "pending": "#D9D9D9"}
+
+
+def page_auto_reply():
+    top_bar()
+    page_header("auto_reply")
+    g = img_uri("gemini")
+    logo = f' <img src="{g}" width="34" style="vertical-align:-4px">' if g else " ✨"
+    st.markdown(f'<div class="sec-c">{html.escape(t("ask_question"))}{logo}</div>',
+                unsafe_allow_html=True)
+    with st.container(key="ask_box"):
+        content = st.text_area("content", t("default_q"), label_visibility="collapsed")
+        c1, c2, c3 = st.columns([3, 3, 1.2])
+        author = c1.text_input(t("author"), "user1")
+        cid = c2.text_input(t("comment_id"), f"t{int(time.time())}")
+        with c3:
+            st.write("")
+            st.write("")
+            send = st.button(t("send"), key="btn_send", type="primary")
+        if send:
+            res = call("POST", "/webhook/comment", json={
+                "comment_id": cid, "post_id": "p1", "author": author, "content": content})
+            if res:
+                st.success(t("sent"))
+
+    with st.expander(t("settings")):
+        s = call("GET", "/api/settings")
+        if s:
+            auto = st.toggle(t("auto_toggle"), value=s["auto_reply"])
+            tone = st.text_input(t("tone"), value=s["tone"])
+            if st.button(t("save"), type="primary"):
+                if call("PATCH", "/api/settings", json={"auto_reply": auto, "tone": tone}):
+                    st.success(t("saved"))
+
+    h1, h2 = st.columns([6, 1.3])
+    with h1:
+        sec("Q&A")
+    with h2:
+        st.write("")
+        if st.button(t("refresh"), key="refresh_btn"):
+            st.rerun()
+
+    data = call("GET", "/api/comments")
+    if data is None:
+        return
+    if not data:
+        st.info(t("no_comments"))
+        return
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric(t("total"), len(data))
+    for col, s_ in zip((c2, c3, c4), ("pending", "completed", "failed")):
+        col.metric(t(s_), sum(1 for d in data if d["status"] == s_))
+    for d in reversed(data):
+        with st.container(key=f"card_c_{d['comment_id']}"):
+            top_l, top_r = st.columns([4, 1])
+            top_l.markdown(f'**{html.escape(d["content"])}**')
+            status = t(d["status"]) if d["status"] in TEXT else d["status"]
+            top_r.markdown(f'<span class="dot" style="background:{STATUS_COLOR.get(d["status"], "#D9D9D9")}">'
+                           f'</span><i>{status}</i>', unsafe_allow_html=True)
+            st.write(d["reply"] or t("no_reply"))
+            st.markdown(f'<div class="muted" style="text-align:right">{html.escape(d["author"])} · '
+                        f'{html.escape(d["comment_id"])}</div>', unsafe_allow_html=True)
+            if d["error"]:
+                st.error(d["error"])
+                if st.button(t("retry"), key="r" + d["comment_id"]):
+                    call("POST", f'/api/comments/{d["comment_id"]}/retry')
+                    st.rerun()
+
+
+def page_ml():
+    top_bar()
+    page_header("ml")
+    c1, c2 = st.columns(2)
+    with c1:
+        link_card("ml_titanic", "Titanic", "titanic", "linear-gradient(135deg,#F6C28B,#7FA7D9)")
+    with c2:
+        link_card("ml_movielens", "MovieLens", "movielens", "linear-gradient(135deg,#1E3C72,#2A5298)")
+
+
+def metrics_block(m: dict, key: str):
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown(f'<div class="label">{t("model_cmp")}</div>', unsafe_allow_html=True)
+        with st.container(key=f"card_{key}_cv"):
+            st.dataframe(m["cv_comparison"])
+    with c2:
+        st.markdown(f'<div class="label">{t("test_results")}</div>', unsafe_allow_html=True)
+        with st.container(key=f"card_{key}_test"):
+            st.dataframe(m["test_result"])
+
+
+def page_titanic():
+    top_bar(back=("ml", "ML"))
+    st.markdown('<div class="big-title">Titanic</div>', unsafe_allow_html=True)
+    st.markdown(f'<div style="text-align:center;margin:-1rem 0 1.5rem">{tags(META["ml"][1], META["ml"][0])}</div>', unsafe_allow_html=True)
+    m = call("GET", "/api/ml/metrics")
+    if m:
+        metrics_block(m, "ti")
+    sec(t("prediction"), center=True)
+    c1, c2, c3 = st.columns(3)
+    pclass = c1.selectbox("Pclass", [1, 2, 3], index=2)
+    sex = c2.selectbox("Sex", ["male", "female"])
+    age = c3.number_input("Age", 0.0, 100.0, 30.0)
+    c4, c5, c6 = st.columns(3)
+    sibsp = c4.number_input("SibSp", 0, 10, 0)
+    parch = c5.number_input("Parch", 0, 10, 0)
+    fare = c6.number_input("Fare", 0.0, 600.0, 10.0)
+    c7, c8, _ = st.columns(3)
+    embarked = c7.selectbox("Embarked", ["S", "C", "Q"])
+    title_ = c8.selectbox("Title", ["Mr", "Miss", "Mrs", "Master", "Rare"])
+    if centered_button(t("predict"), "ti_predict"):
+        res = call("POST", "/api/ml/predict", json={
+            "pclass": pclass, "sex": sex, "age": age, "sibsp": sibsp,
+            "parch": parch, "fare": fare, "embarked": embarked, "title": title_})
+        if res:
+            result_card("ti_res", t("pred_result"),
+                        t("survived") if res["survived"] else t("not_survived"),
+                        prob_text(res["probability"]))
+
+
+AGES = {1: "Under 18", 18: "18-24", 25: "25-34", 35: "35-44",
+        45: "45-49", 50: "50-55", 56: "56+"}
+OCCS = {0: "other", 1: "academic/educator", 2: "artist", 3: "clerical/admin",
+        4: "college/grad student", 5: "customer service", 6: "doctor/health care",
+        7: "executive/managerial", 8: "farmer", 9: "homemaker", 10: "K-12 student",
+        11: "lawyer", 12: "programmer", 13: "retired", 14: "sales/marketing",
+        15: "scientist", 16: "self-employed", 17: "technician/engineer",
+        18: "tradesman/craftsman", 19: "unemployed", 20: "writer"}
+GENRE_LIST = ["Action", "Adventure", "Animation", "Children's", "Comedy", "Crime",
+              "Documentary", "Drama", "Fantasy", "Film-Noir", "Horror", "Musical",
+              "Mystery", "Romance", "Sci-Fi", "Thriller", "War", "Western"]
+
+
+def page_movielens():
+    top_bar(back=("ml", "ML"))
+    st.markdown('<div class="big-title">MovieLens</div>', unsafe_allow_html=True)
+    st.markdown(f'<div style="text-align:center;margin:-1rem 0 1.5rem">{tags(META["ml"][1], META["ml"][0])}</div>', unsafe_allow_html=True)
+    mm = call("GET", "/api/ml/movielens/metrics")
+    if mm:
+        st.markdown(f'<div class="muted" style="text-align:center">{t("selected_model")}: '
+                    f'<b>{html.escape(str(mm["model_name"]))}</b></div>', unsafe_allow_html=True)
+        metrics_block(mm, "mv")
+    with st.expander("📊 EDA"):
+        figs = st.columns(2)
+        for i, fig in enumerate(["rating_dist", "liked_by_gender", "liked_by_age", "genre_mean"]):
+            try:
+                r = requests.get(f"{API}/api/ml/movielens/figure/{fig}", timeout=10)
+                r.raise_for_status()
+                figs[i % 2].image(r.content, caption=fig)
+            except Exception:
+                figs[i % 2].warning(f"{t('fig_fail')}: {fig}")
+
+    sec(t("prediction"), center=True)
+    m1, m2, m3 = st.columns(3)
+    mv_gender = m1.selectbox(t("gender"), ["M", "F"], key="mv_gender")
+    mv_age = m2.selectbox(t("age_group"), list(AGES), format_func=AGES.get, key="mv_age")
+    mv_occ = m3.selectbox(t("occupation"), list(OCCS), format_func=OCCS.get, key="mv_occ")
+    g1, g2 = st.columns([2, 1])
+    mv_genres = g1.multiselect(t("genre"), GENRE_LIST, default=["Comedy"], key="mv_genres")
+    mv_year = g2.number_input(t("year"), 1900, 2030, 1995, key="mv_year")
+    if centered_button(t("predict"), "mv_predict"):
+        if not mv_genres:
+            st.warning(t("genre_warn"))
+        else:
+            res = call("POST", "/api/ml/movielens/predict", json={
+                "gender": mv_gender, "age": mv_age, "occupation": mv_occ,
+                "genres": mv_genres, "year": mv_year})
+            if res:
+                result_card("mv_res", t("pred_result"),
+                            t("liked") if res["liked"] else t("not_liked"),
+                            prob_text(res["probability"]))
+
+
+def page_cnn():
+    top_bar()
+    page_header("cnn")
+    left, right = st.columns(2, gap="large")
+    with left:
+        sec(t("upload_image"))
+        up = st.file_uploader(t("upload_image"), type=["jpg", "jpeg", "png", "webp"],
+                              key="cnn_up", label_visibility="collapsed")
+        if up:
+            st.image(up, width=320)
+            if st.button(t("classify"), key="btn_cnn", type="primary"):
+                with st.spinner(t("analyzing")):
+                    res = call("POST", "/api/cnn/classify", base=CV_API, timeout=60,
+                               files={"file": (up.name, up.getvalue(), up.type)})
+                st.session_state.cnn_res = (up.name, res) if res else None
+    with right:
+        sec(t("prediction"))
+        saved = st.session_state.get("cnn_res")
+        with st.container(key="card_cnn"):
+            if not up or not saved or saved[0] != up.name:
+                st.markdown(f'<div class="muted">{t("cnn_hint")}</div>', unsafe_allow_html=True)
+            else:
+                res = saved[1]
+                label = t(res["label"]) if res["label"] in ("dog", "cat", "other") else res["label"]
+                st.markdown(f'<div class="muted">{t("pred_class")}</div>'
+                            f'<div style="font-size:2.2rem;font-weight:700">{label}</div>',
+                            unsafe_allow_html=True)
+                st.progress(float(res["dog_prob"]), text=f'{t("dog_p")} {res["dog_prob"] * 100:.1f}%')
+                st.progress(float(res["cat_prob"]), text=f'{t("cat_p")} {res["cat_prob"] * 100:.1f}%')
+                with st.expander(t("top5_title")):
+                    st.caption(t("top5_help"))
+                    st.dataframe([{t("col_class"): tr_with_original(r["label"], st.session_state.lang),
+                                   t("col_prob"): f'{r["probability"] * 100:.1f}%'}
+                                  for r in res["top5"]], hide_index=True)
+
+
+def page_yolo():
+    top_bar()
+    page_header("yolo")
+    left, right = st.columns(2, gap="large")
+    with left:
+        sec(t("upload_image"))
+        yup = st.file_uploader(t("upload_image"), type=["jpg", "jpeg", "png", "webp"],
+                               key="yolo_up", label_visibility="collapsed")
+        conf = st.slider(t("conf"), 0.05, 0.95, 0.25, 0.05, key="yolo_conf")
+        if yup:
+            if st.button(t("detect"), key="btn_yolo", type="primary"):
+                with st.spinner(t("analyzing")):
+                    res = call("POST", "/api/yolo/detect", base=CV_API, timeout=60,
+                               params={"conf": conf},
+                               files={"file": (yup.name, yup.getvalue(), yup.type)})
+                st.session_state.yolo_res = (yup.name, res) if res else None
+    saved = st.session_state.get("yolo_res")
+    res = saved[1] if (yup and saved and saved[0] == yup.name) else None
+    with right:
+        sec(t("det_result"))
+        if res:
+            st.image(base64.b64decode(res["image_base64"]))
+        elif yup:
+            st.image(yup, caption=t("original"))
+        else:
+            st.markdown(f'<div class="ml-card" style="background:#D9D9D9">'
+                        f'{svg(ICONS["yolo"], 64, "#6B6B78")}</div>', unsafe_allow_html=True)
+    if res:
+        sec(t("det_objects"))
+        with st.container(key="card_yolo"):
+            if res["count"] == 0:
+                st.info(t("no_objects"))
+            else:
+                colors = ["#0088FF", "#2EB35C", "#F28C1A", "#9B59B6", "#E5484D"]
+                for i, (lab, n) in enumerate(res["summary"].items()):
+                    a, b = st.columns([5, 1])
+                    a.markdown(f'<span class="dot" style="background:{colors[i % len(colors)]}"></span>'
+                               f'{html.escape(tr_with_original(lab, st.session_state.lang))}', unsafe_allow_html=True)
+                    b.markdown(f'**{n}**')
+                with st.expander(t("yolo_detail_title")):
+                    st.caption(t("yolo_detail_help"))
+                    rows = [{t("col_object"): tr_with_original(o["label"], st.session_state.lang),
+                             t("col_conf"): f'{o["confidence"] * 100:.1f}%',
+                             "x1": round(o["box"][0]), "y1": round(o["box"][1]),
+                             "x2": round(o["box"][2]), "y2": round(o["box"][3])}
+                            for o in res["objects"]]
+                    st.dataframe(rows, hide_index=True)
+
+
+def page_rag():
+    top_bar()
+    page_header("rag")
+    sec(t("upload_doc"))
+    c1, c2 = st.columns([5, 1])
+    rup = c1.file_uploader(t("upload_doc"), type=["pdf", "txt", "md"],
+                           key="rag_up", label_visibility="collapsed")
+    with c2:
+        st.write("")
+        do_upload = st.button(t("upload"), key="btn_rag_upload", type="primary", disabled=not rup)
+    if rup and do_upload:
+        with st.spinner(t("embedding")):
+            res = call("POST", "/api/rag/upload", timeout=180,
+                       files={"file": (rup.name, rup.getvalue(), rup.type)})
+        if res:
+            st.success(f'{res["filename"]}: {res["chunks"]} {t("chunks")}')
+
+    docs = call("GET", "/api/rag/documents")
+    if docs is not None:
+        with st.expander(f'{t("saved_docs")} ({len(docs["documents"])})'):
+            if docs["documents"]:
+                st.dataframe(docs["documents"])
+                if st.button(t("delete_all"), key="rag_reset_btn"):
+                    call("DELETE", "/api/rag/documents")
+                    st.rerun()
+            else:
+                st.info(t("no_docs"))
+
+    sec(t("ask_question"))
+    q1, q2 = st.columns([5, 1])
+    q = q1.text_input(t("ask_question"), key="rag_q", placeholder=t("q_placeholder"),
+                      label_visibility="collapsed")
+    ask = q2.button(t("send"), key="btn_rag_ask", type="primary")
+    k = st.slider(t("topk"), 1, 8, 4, key="rag_k")
+    if ask:
+        if not q.strip():
+            st.warning(t("enter_q"))
+        else:
+            with st.spinner(t("answering")):
+                res = call("POST", "/api/rag/ask", timeout=90, json={"question": q, "k": k})
+            if res:
+                sec(t("answer"))
+                with st.container(key="card_rag"):
+                    st.markdown(f"**{html.escape(q)}**")
+                    st.write(res["answer"])
+                    chips = "".join(f'<span class="chip">{html.escape(s_["filename"])} · '
+                                    f'{s_["score"]}</span>' for s_ in res["sources"])
+                    st.markdown(f'<span class="muted">{t("sources")}&nbsp;</span>{chips}',
+                                unsafe_allow_html=True)
+                    with st.expander(t("source_chunks")):
+                        for s_ in res["sources"]:
+                            st.caption(f'{s_["filename"]} · score {s_["score"]}')
+                            st.write(s_["text"])
+
+
+ROUTES = {
+    "home": page_home, "auto_reply": page_auto_reply, "ml": page_ml,
+    "ml_titanic": page_titanic, "ml_movielens": page_movielens,
+    "cnn": page_cnn, "yolo": page_yolo, "rag": page_rag,
+}
+ROUTES[st.session_state.page]()
+footer()

@@ -1,4 +1,4 @@
-# y2s2-final-term-project
+# AI & Data Analytics Hub (y2s2-final-term-project)
 
 FastAPI(backend) + Streamlit(frontend) 기반 AI·데이터 분석 통합 웹앱 (Term-Project)
 เว็บแอปรวม AI และการวิเคราะห์ข้อมูล: FastAPI (backend) + Streamlit (frontend)
@@ -7,57 +7,108 @@ FastAPI(backend) + Streamlit(frontend) 기반 AI·데이터 분석 통합 웹앱
 - GitHub: https://github.com/apcyssr/y2s2-final-term-project
 - **Deploy URL (Streamlit Community Cloud): https://apichaya-ai-site-for-final.streamlit.app/**
 
-## 1. 기능 / ฟีเจอร์ (5 modules)
+![홈 화면](docs/screenshots/v3_02_home.png)
+
+## 목차
+1. [기능 요약](#1-기능-요약--ฟีเจอร์)
+2. [구조 (MVC)](#2-구조-mvc--โครงสร้าง)
+3. [실행 방법](#3-실행-방법--วิธีรัน)
+4. [API 요약](#4-api-요약)
+5. [테스트 결과 (화면)](#5-테스트-결과--ผลการทดสอบ)
+6. [보안·데이터 저장](#6-보안데이터-저장)
+7. [한계와 해결 방법](#7-한계와-해결-방법--ข้อจำกัด)
+
+---
+
+## 1. 기능 요약 / ฟีเจอร์
+
+### 1-1. AI 모듈 5개 (과제 필수)
 
 | # | 모듈 | 설명 | 주요 파일 |
 |---|------|------|-----------|
-| 1 | Gemini 댓글 자동 답변 | `POST /webhook/comment` → LangChain 에이전트(커스텀 tool `search_faq`)가 Gemini로 답변 생성 | `backend/main.py`, `agent.py`, `tools.py` |
-| 2 | 머신러닝 | Titanic 생존 예측 + MovieLens 선호 예측, 6개 모델 비교(5-Fold CV), XGBoost 튜닝 | `backend/ml/` |
-| 3 | CNN | ResNet-18 개/고양이 분류 | `backend/cnn/` |
-| 4 | YOLO | YOLOv8n 객체 탐지 (신뢰도 임계값 조절) | `backend/yolo/` |
-| 5 | RAG | PDF/TXT/MD 업로드 → 임베딩 → 문서 기반 Q&A (LangChain + Gemini) | `backend/rag/` |
+| 1 | Gemini 자동 답변 | 질문 → LangChain 에이전트(커스텀 tool `search_faq`) → Gemini 답변. 외부용 `POST /webhook/comment`도 유지 | `backend/main.py`, `agent.py`, `tools.py` |
+| 2 | 머신러닝 | Titanic 생존 예측 + MovieLens 선호 예측, 6개 모델 5-Fold CV 비교, XGBoost 튜닝 | `backend/ml/` |
+| 3 | CNN | 개/고양이 분류 (기본: **ResNet-18**) | `backend/cnn/` |
+| 4 | YOLO | 객체 탐지 (기본: **YOLOv8n**), 신뢰도 임계값 조절 | `backend/yolo/` |
+| 5 | RAG | PDF/TXT/MD 업로드 → Gemini 임베딩 → 문서 기반 Q&A (LangChain) | `backend/rag/` |
 
-### 1-1. 화면(UI) / หน้าจอ
-- **홈 허브**: 배너 + 모듈 카드 5개(모듈별 색·아이콘·설명). 카드를 누르면 해당 페이지로 이동
-- **모든 페이지 상단**: 🏠 홈 버튼, 언어 선택(🇺🇸 English / 🇰🇷 한국어 / 🇹🇭 ไทย), 페이지별 모델 태그(ResNet-18, YOLOv8n, XGBoost 등)
-- **URL 유지**: `?page=cnn&lang=th` 처럼 페이지·언어가 URL에 저장되어 새로고침해도 유지
-- **판단 근거 표시**: CNN은 ImageNet Top-5, YOLO는 객체별 신뢰도·박스 좌표(x1, y1, x2, y2)를 설명과 함께 표시
-- 디자인은 Figma로 먼저 설계한 뒤 Streamlit CSS로 구현 (`frontend/.streamlit/config.toml` 테마)
+### 1-2. 모델 선택 · AI 추천 · 설명 가능성
+- **모델 선택**: 수업에서 정한 모델을 기본(★)으로 두고 다른 모델도 고를 수 있음 → 총 **12개 모델**
+  - CNN: ★ResNet-18 · ResNet-50 · EfficientNet-B0 · MobileNetV3-Large
+  - YOLO: ★YOLOv8n · YOLO11n · YOLOv8s · YOLO11s (처음 쓸 때 자동 다운로드)
+  - ML: XGBoost(Titanic) · MovieLens 선정 모델 / Gemini: 답변 LLM + RAG 임베딩
+- **⚖️ 4개 모델 비교**: 같은 사진으로 4개 모델을 모두 실행해 결과·시간을 표로 비교
+- **✨ AI 추천**: 4개 모델을 **실제로 실행한 결과**와 사진을 Gemini가 비교해 가장 정확한 모델을 고름. Gemini를 쓸 수 없으면 모델끼리 **투표**(다른 모델과 가장 많이 일치하는 결과)
+- **🔥 Grad-CAM (CNN)**: 모델이 사진의 어디를 보고 판단했는지 히트맵
+- **📊 SHAP (Titanic)**: 어떤 변수가 생존/사망 쪽으로 밀었는지 (XGBoost 내장 TreeSHAP, 합이 예측 확률과 일치)
+- **🔁 YOLO 과일 이름 보정**: COCO에는 레몬·라임·키위가 없어 'orange'로 나오는 상자를 ResNet-18(ImageNet)으로 다시 확인, 둘 다 확신이 없으면 '알 수 없는 과일'
+- **판단 근거 표시**: CNN ImageNet Top-5, YOLO 객체별 신뢰도·좌표 — 설명 문구도 그 회차에 쓴 모델 이름으로 바뀜
 
-### 1-2. 다국어 / หลายภาษา
-- **화면 문구**: `frontend/app.py`의 `TEXT` 사전 ([English, 한국어, ไทย])
-- **클래스 이름 번역**: `frontend/labels_i18n.py` — YOLO(COCO 80개 전체), CNN(ImageNet 개 118 + 고양이 5개). 예: `Siamese cat → 샴 고양이 / แมววิเชียรมาศ`. 번역이 없는 클래스는 영어 그대로 표시
-- **AI 답변 언어**: 자동 답변(Gemini 에이전트)과 RAG는 **질문한 언어로 답변** (FAQ·문서가 한국어여도 번역해서 답변). `search_faq`는 한국어·영어·태국어 키워드로 검색 (예: 환불 / refund / คืนเงิน)
+### 1-3. 사용자 · 관리자
+- **로그인/회원가입** (Olive Young 스타일), **로그인 상태 유지(7일 쿠키, 사용자가 체크할 때만)**
+- **비밀번호**: PBKDF2 해시 저장, 5번 틀리면 15분 잠금, 👤 메뉴에서 변경, 가입 때 받은 **복구 코드**로 임시 비밀번호 발급
+- **💬 관리자 문의 (채팅)**: 로그인 없이도 가능(비밀번호 분실 시), 문의 코드로 이어서 대화
+- **🕘 내 기록**: CNN·YOLO·Titanic·MovieLens·RAG 결과를 사용자별로 저장·필터
+- **👍👎 답변 평가**: 질문한 본인이 Gemini 답변을 평가 → 관리자가 낮은 평가 답변을 바로 수정
+- **🛡️ 관리자 대시보드**: 모듈별 사용량·일별 가입자 그래프, 사용자 권한 변경·삭제·비밀번호 재설정, 문의함, 자동 답장 설정, 📥 Q&A CSV, 🔥 모델 워밍업, 🔌 Gemini 확인, 💾 DB 백업/복원
+
+### 1-4. 화면(UI)
+- **헤더**: 로고(누르면 항상 홈) · 메뉴(홈·자동 답변·머신러닝·CNN·YOLO·RAG·🏗️ 시스템 구조) · `아이디 👤` · 테마 ◐ · `ENG/한/ไทย 🌐`
+- **다국어 3개**: English / 한국어 / ไทย (화면 문구 + 모델 클래스 이름 번역 `labels_i18n.py`). AI 답변은 **질문한 언어로** 답함
+- **테마 4단계**: 밝게 · 세피아 · 어둡게 · 검정 (readawrite 방식) — 표·그래프·알림 상자까지 테마 색을 따름
+- **샘플 파일**: CNN·YOLO 각 10장(종류를 섞음) 가로 슬라이드(‹ › 버튼·마우스 휠·스와이프), 이미지 URL 붙여넣기, RAG 샘플 문서(3개 언어 쇼핑몰 FAQ)
+- **📱 모바일 대응**, URL에 페이지·언어·테마 유지 (`?page=cnn&lang=th&theme=dim`)
+- 디자인은 Figma로 먼저 설계한 뒤 Streamlit CSS로 구현
+
+---
 
 ## 2. 구조 (MVC) / โครงสร้าง
 
+![MVC](docs/screenshots/v3_03_system_mvc.png)
+
 ```
-term-project/
+y2s2-final-term-project/
 ├── backend/
-│   ├── main.py          # 서버 1 (port 8000): 댓글 / ML / RAG
-│   ├── cv_main.py       # 서버 2 (port 8001): CNN / YOLO
-│   ├── agent.py  tools.py  schemas.py  storage.py  settings.py
-│   ├── ml/   (train, predict, router, MovieLens)   # Model + Controller
-│   ├── cnn/  (model.py, router.py)
-│   ├── yolo/ (model.py, router.py)
-│   └── rag/  (service.py, router.py)
+│   ├── main.py           # 서버 1 (port 8000): 질문·웹훅 / ML / RAG / 인증·관리자
+│   ├── cv_main.py        # 서버 2 (port 8001): CNN / YOLO (PyTorch)
+│   ├── auth.py           # 회원가입·로그인·잠금·복구 코드·관리자 사용자 관리
+│   ├── support.py        # 관리자 문의 (채팅 티켓)
+│   ├── activity.py       # 내 기록 · 관리자 통계
+│   ├── admin_tools.py    # 시스템 상태 · DB 백업/복원
+│   ├── recommend.py      # ✨ AI 모델 추천 (Gemini 판정 / 모델 투표)
+│   ├── model_catalog.py  # 선택 가능한 CNN·YOLO 모델 목록 (기본 = 수업 모델)
+│   ├── storage.py        # 질문 저장 (SQLite)
+│   ├── version.py        # 코드 버전 해시 (/api/health)
+│   ├── agent.py  tools.py  schemas.py  settings.py   # Gemini 에이전트
+│   ├── ml/    (predict.py + SHAP, router.py, MovieLens, figures/)
+│   ├── cnn/   (model.py, gradcam.py, router.py)
+│   ├── yolo/  (model.py, refine.py, router.py, yolov8n.pt)
+│   └── rag/   (service.py, router.py)
 ├── frontend/
-│   ├── app.py           # View (Streamlit: 홈 + 7개 페이지, 3개 언어)
-│   ├── labels_i18n.py   # 클래스 이름 번역표 (COCO / ImageNet)
-│   ├── assets/          # 카드 이미지 (titanic.*, movielens.*, gemini.*)
-│   └── .streamlit/config.toml   # 테마 색상
-├── .streamlit/config.toml   # 테마 (Streamlit Cloud용)
+│   ├── app.py            # View (Streamlit): 로그인 + 12개 페이지, 3개 언어, 4개 테마
+│   ├── labels_i18n.py    # 클래스 이름 번역표 (COCO 80 / ImageNet 개·고양이·과일)
+│   ├── samples/          # 샘플 이미지 20장 + shop_faq.md
+│   ├── assets/           # 카드 이미지
+│   └── .streamlit/config.toml
+├── data/app.db           # SQLite (실행 중 생성, GitHub에 올리지 않음)
+├── docs/screenshots/
 ├── Dockerfile  .dockerignore  requirements.txt  packages.txt  .env.example
 └── README.md
 ```
 
-- **Model**: 모델/서비스 로직 (`model.py`, `service.py`, `train.py`, `agent.py`)
-- **View**: `frontend/app.py` (Streamlit)
-- **Controller**: 각 `router.py` (FastAPI 라우터)
+| 계층 | 역할 | 파일 |
+|------|------|------|
+| **View** | 사용자가 보고 누르는 화면 | `frontend/app.py` (Streamlit) |
+| **Controller** | 요청을 받아 로그인·권한을 확인하고 알맞은 모델 호출 | 각 `router.py`, `main.py`, `cv_main.py`, `auth.py`, `support.py`, `activity.py`, `admin_tools.py` (FastAPI) |
+| **Model** | AI 모델·비즈니스 로직·데이터 | `model.py`, `service.py`, `predict.py`, `agent.py`, `gradcam.py`, `refine.py`, `storage.py` (SQLite) |
+
+**흐름**: Streamlit → HTTP (Bearer 토큰) → FastAPI 라우터 → 모델 / SQLite → JSON → Streamlit
 
 ### 서버를 2개로 나눈 이유 / ทำไมแยก 2 เซิร์ฟเวอร์
-macOS에서 xgboost와 torch를 한 프로세스에서 함께 불러오면 segmentation fault가 발생했습니다. 그래서 ML/RAG/댓글은 8000번, CNN/YOLO는 8001번 서버로 분리했습니다. Streamlit이 시작할 때 두 서버를 자동으로 함께 실행합니다.
-บน macOS การ import xgboost กับ torch ในโปรเซสเดียวกันทำให้ crash จึงแยกเป็น 2 เซิร์ฟเวอร์
+macOS에서 xgboost와 torch를 한 프로세스에서 함께 불러오면 segmentation fault가 발생했습니다. 그래서 ML·RAG·질문은 8000번, CNN·YOLO는 8001번 서버로 분리했습니다. Streamlit이 시작할 때 두 서버를 자동으로 실행하고, **매 실행마다 `/api/health`의 코드 버전을 확인해 push 뒤 예전 코드로 남아 있는 서버는 자동으로 재시작**합니다.
+บน macOS การ import xgboost กับ torch ในโปรเซสเดียวกันทำให้ crash จึงแยกเป็น 2 เซิร์ฟเวอร์ และระบบจะรีสตาร์ท backend ที่เป็นโค้ดเก่าให้เองหลัง push
+
+---
 
 ## 3. 실행 방법 / วิธีรัน
 
@@ -65,10 +116,9 @@ macOS에서 xgboost와 torch를 한 프로세스에서 함께 불러오면 segme
 ```bash
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # GOOGLE_API_KEY 입력
+cp .env.example .env        # GOOGLE_API_KEY, ADMIN_USERNAME, ADMIN_PASSWORD 입력
 cd frontend && streamlit run app.py     # frontend 안에서 실행해야 테마(config.toml)가 적용됨
 ```
-카드 이미지는 `frontend/assets/`에 `titanic.jpg`, `movielens.avif`, `gemini.webp` 처럼 넣습니다 (확장자는 jpg·png·webp·avif 가능). 파일이 없으면 그라데이션 색으로 표시됩니다.
 Streamlit이 백엔드 2개(8000, 8001)를 자동 실행합니다. API 문서: `http://127.0.0.1:8000/docs`, `http://127.0.0.1:8001/docs`
 
 ### 3-2. Docker
@@ -78,122 +128,140 @@ docker run --rm -p 8502:8501 --env-file .env y2s2-final-term-project
 # 브라우저: http://localhost:8502
 ```
 
-### 3-3. 외부 공개: Streamlit Community Cloud (무료, 고정 URL) / Deploy
-과제에서 안내한 https://share.streamlit.io 에 배포합니다. Streamlit 앱(`frontend/app.py`)이 시작할 때 같은 서버 안에서 FastAPI 백엔드 2개(8000, 8001)를 직접 실행하므로, 하나의 앱으로 전체 서비스가 동작합니다.
-
-1. GitHub에 최신 코드 push (`requirements.txt`, `packages.txt`, `.streamlit/config.toml` 포함)
+### 3-3. 배포: Streamlit Community Cloud (무료, 고정 URL)
+1. GitHub에 최신 코드 push
 2. https://share.streamlit.io → **Create app** → Repository `apcyssr/y2s2-final-term-project`, Branch `main`, Main file `frontend/app.py`
-3. **Advanced settings** → Python 3.12, **Secrets**에 아래 입력
+3. **Advanced settings** → Python 3.12, **Secrets**:
 ```toml
 GOOGLE_API_KEY = "..."
 GEMINI_MODEL = "gemini-3.5-flash"
 GEMINI_FALLBACK = "gemini-3.5-flash-lite"
 EMBED_MODEL = "gemini-embedding-001"
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = "추측하기 어려운 비밀번호"
 ```
-4. **Deploy** → 첫 실행은 패키지 설치와 모델 로딩 때문에 몇 분 걸립니다.
+4. **Deploy** → 첫 실행은 패키지 설치·모델 로딩 때문에 몇 분 걸립니다.
 
-- `packages.txt`: YOLO(OpenCV)에 필요한 시스템 라이브러리(`libgl1`, `libglib2.0-0`)
-- `requirements.txt`의 `--extra-index-url`로 **CPU 전용 torch**를 설치해 용량·메모리를 줄입니다.
-- Secrets는 `st.secrets` → 환경변수로 옮겨 백엔드에 전달됩니다 (`frontend/app.py`의 `_launch_backends`).
-- 한동안 접속이 없으면 앱이 잠들고, 다시 접속하면 깨어납니다.
+- `packages.txt`: YOLO(OpenCV)에 필요한 시스템 라이브러리 (`libgl1`, `libglib2.0-0`)
+- `requirements.txt`의 `--extra-index-url`로 **CPU 전용 torch** 설치
+- Secrets는 `st.secrets` → 환경변수로 백엔드에 전달 (`frontend/app.py`의 `_ensure_backends`)
+- **시연 전**: 관리자 페이지에서 🔥 **모델 미리 불러오기**를 눌러 첫 로딩 시간을 없앱니다.
 
-### 3-4. (대안) Docker + Cloudflare Tunnel / ทางเลือก
+### 3-4. (대안) Docker + Cloudflare Tunnel
 ```bash
 cloudflared tunnel --url http://127.0.0.1:8502
 ```
-출력되는 `https://....trycloudflare.com` 주소로 접속합니다. 실행할 때마다 주소가 바뀝니다.
 
-환경 변수(`.env.example`): `GOOGLE_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash`, `GEMINI_FALLBACK=gemini-3.5-flash-lite`, `EMBED_MODEL=gemini-embedding-001`
-`.env`와 API 키는 GitHub에 올리지 않습니다 (`.gitignore`).
+---
 
-## 4. 테스트 결과 / ผลการทดสอบ
+## 4. API 요약
 
-아래 화면은 모두 배포 주소(https://apichaya-ai-site-for-final.streamlit.app/)에서 캡처했습니다.
-ภาพด้านล่างแคปจาก URL ที่ deploy บน Streamlit Community Cloud
+전체 목록은 앱의 **🏗️ 시스템 구조** 페이지(OpenAPI에서 실시간)나 `/docs`에서 볼 수 있습니다. (8000: 46개, 8001: 7개)
 
-### 4-0. 배포 / Deploy
-홈 화면은 배너와 모듈 카드 5개로 구성되며, 카드를 누르면 각 모듈 페이지로 이동합니다. Streamlit Cloud 로그에서 FastAPI 백엔드 2개가 함께 실행된 것(`Uvicorn running on http://127.0.0.1:8000`, `...:8001`)과 각 API 호출이 `200 OK`로 처리된 것을 확인했습니다.
+| 분류 | 주요 엔드포인트 | 권한 |
+|------|----------------|------|
+| 인증 | `POST /api/auth/register` · `login` · `logout` · `recover` · `change-password`, `GET /api/auth/me` | 공개 / 로그인 |
+| 질문·답변 | `POST /api/comments`, `GET /api/comments`, `POST /api/comments/{id}/rate`, `POST /webhook/comment` | 로그인 / 외부 웹훅 |
+| ML | `POST /api/ml/predict` (+SHAP), `POST /api/ml/movielens/predict`, `GET /api/ml/*/metrics` | 공개 |
+| RAG | `POST /api/rag/upload`, `POST /api/rag/ask`, `GET/DELETE /api/rag/documents` | 로그인 / 삭제는 관리자 |
+| CNN·YOLO (8001) | `POST /api/cnn/classify?model=`, `POST /api/cnn/gradcam`, `POST /api/yolo/detect?model=&conf=`, `GET /api/*/models`, `POST /api/cv/warmup` | 공개 |
+| AI 추천 | `POST /api/recommend?task=cnn\|yolo` (+ 4개 모델 결과) | 로그인 |
+| 기록·문의 | `GET/POST/DELETE /api/history`, `POST /api/support/tickets`, `GET /api/support/tickets/{code}` | 로그인 / 코드 |
+| 관리자 | `/api/admin/users`, `/api/admin/stats`, `/api/admin/support`, `/api/admin/status`, `/api/admin/backup`, `/api/admin/restore`, `PATCH/DELETE /api/comments/{id}`, `PATCH /api/settings` | 관리자 |
+| 상태 | `GET /api/health` (코드 버전) | 공개 |
 
-![홈 화면](docs/screenshots/v2_01_home.png)
-![Streamlit Cloud 로그](docs/screenshots/v2_02_cloud_logs.png)
+---
 
-### 4-1. 댓글 자동 답변 (Gemini + Webhook)
-"환불은 어떻게 하나요?"를 보내면 에이전트가 `search_faq` 툴로 찾은 FAQ(구매 후 7일 이내 환불)를 근거로 한국어로 답했고, 상태가 `완료(completed)`로 바뀌었습니다. 같은 내용을 영어("How do I get a refund?")로 보내면 **영어로** "refund within 7 days of purchase"라고 답해, 질문 언어에 맞춰 답하는 것을 확인했습니다.
+## 5. 테스트 결과 / ผลการทดสอบ
+
+> 5-1 ~ 5-6은 배포 주소에서 캡처한 **실제 모델 결과**, 5-7 이후는 최신 화면(v3)입니다.
+
+### 5-1. 자동 답변 (Gemini + 에이전트)
+"환불은 어떻게 하나요?" → 에이전트가 `search_faq`로 찾은 FAQ(구매 후 7일 이내 환불)를 근거로 답변. 영어로 물으면 영어로 답함.
 
 ![자동 답변 - 한국어](docs/screenshots/v2_03_autoreply_ko.png)
 ![자동 답변 - 영어 질문](docs/screenshots/v2_04_autoreply_en.png)
 
-### 4-2. ML — Titanic
-ML 페이지에서 Titanic / MovieLens 카드를 눌러 이동합니다. 5-Fold CV에서 **XGBoost (Tuned)**가 오분류 수(FN+FP) 27.6, FPR 0.1111, Recall 0.7749로 가장 좋아 최종 모델로 선정했고, test.csv(gendermodel.csv 정답) 평가 결과는 **정확도 0.8493, 오분류 63건, FPR 0.1015**입니다. 예시 입력(3등석, 남성, 30세, Mr, S, Fare 10)은 **사망, 생존 확률 10.0%**로 예측했습니다.
+### 5-2. ML — Titanic + SHAP
+5-Fold CV에서 **XGBoost (Tuned)**가 FN+FP 27.6, FPR 0.1111, Recall 0.7749로 가장 좋아 선정. test 결과 **정확도 0.8493, 오분류 63건, FPR 0.1015**. 예시(3등석, 남성, 30세, Mr, S, Fare 10) → **사망, 생존 확률 10.0%**. SHAP에서 Title=Mr(−0.71), Fare(−0.53), Pclass=3(−0.48)이 사망 쪽으로 가장 크게 작용했습니다 (기준값 + SHAP 합 → 확률 10.0%로 일치).
 
-![ML 카드](docs/screenshots/v2_05_ml_cards.png)
 ![Titanic 모델 비교](docs/screenshots/v2_06_titanic_metrics.png)
-![Titanic 예측](docs/screenshots/v2_07_titanic_predict.png)
+![Titanic SHAP](docs/screenshots/v3_04_titanic_shap.png)
 
-### 4-3. ML — MovieLens
-pydata-book의 두 번째 데이터셋으로 MovieLens를 사용해 평점 4 이상(좋아함) 여부를 예측합니다. 6개 모델 비교 후 **XGBoost**를 선정했고, test 결과는 **정확도 0.6345, Recall 0.7833, Precision 0.6531, F1 0.7123**입니다. 예시 입력(남성, Under 18, other, Comedy, 1995)은 **좋아함, 확률 58.2%**로 예측했습니다.
+### 5-3. ML — MovieLens
+평점 4 이상(좋아함) 예측. 6개 모델 비교 후 **XGBoost** 선정, test **정확도 0.6345, Recall 0.7833, Precision 0.6531, F1 0.7123**. 예시(남성, Under 18, other, Comedy, 1995) → **좋아함 58.2%**.
 
 ![MovieLens 모델 비교](docs/screenshots/v2_08_movielens_metrics.png)
 ![MovieLens 예측](docs/screenshots/v2_09_movielens_predict.png)
 
-### 4-4. CNN (ResNet-18, 사전 학습)
-샴 고양이 사진을 **고양이(확률 100.0%)**로 분류했습니다. "판단 근거"에서 ImageNet Top-1이 **샴 고양이 (Siamese cat) 100.0%**이며, 고양이 5개 클래스의 확률을 합산해 판정했다는 설명을 함께 보여 줍니다.
+### 5-4. CNN
+샴 고양이 사진 → **고양이 100.0%** (ImageNet Top-1: 샴 고양이). 최신 화면에는 샘플 슬라이드, 모델 선택, ✨ AI 추천, 🔥 Grad-CAM, ⚖️ 4개 모델 비교가 추가되었습니다.
 
 ![CNN 결과](docs/screenshots/v2_10_cnn.png)
+![CNN 최신 화면](docs/screenshots/v3_05_cnn_page.png)
 
-### 4-5. YOLOv8n (사전 학습)
-같은 사진을 신뢰도 임계값만 바꿔 비교했습니다.
-- **0.20**: 사람 4명 + `frisbee` 1개 → 물바가지를 frisbee(0.38)로, 겹친 사람을 person(0.35)으로 잡은 **낮은 신뢰도의 오탐**이 포함됨
-- **0.45**: 사람 3명(0.78, 0.77, 0.63)만 남음 → 임계값을 올리면 오탐이 걸러짐
-
-사전 학습 YOLOv8n은 COCO 80개 클래스만 알기 때문에, 학습하지 않은 물체는 가장 비슷한 클래스로 인식될 수 있습니다.
+### 5-5. YOLO
+같은 사진에서 임계값 **0.20**은 사람 4명 + frisbee(0.38, 오탐), **0.45**는 사람 3명만 남아 임계값을 올리면 오탐이 걸러짐을 확인했습니다. 사과 상자 사진으로 4개 모델을 비교했을 때 YOLOv8n은 donut×4, **YOLO11n은 apple×8**로 가장 정확했고, 이 결과를 바탕으로 ✨ AI 추천을 "실제 결과로 판정"하도록 개선했습니다.
 
 ![YOLO 0.20](docs/screenshots/v2_11_yolo_020.png)
 ![YOLO 0.45](docs/screenshots/v2_12_yolo_045.png)
 
-### 4-6. RAG
-한국어 문서 `test_rag.txt`를 업로드·임베딩한 뒤 영어로 "How can I get refund?"라고 질문하자, 문서 근거(score 0.6831)로 **"Refunds are available within 7 days of purchase."**라고 영어로 답했습니다. 출처 칩과 "근거 조각"에서 실제로 사용한 문서 내용을 확인할 수 있습니다.
+### 5-6. RAG
+한국어 문서 업로드 후 영어로 "How can I get refund?" → 문서 근거(score 0.6831)로 **"Refunds are available within 7 days of purchase."**
 
-![RAG 업로드·질문](docs/screenshots/v2_13_rag_upload.png)
 ![RAG 답변](docs/screenshots/v2_14_rag_answer.png)
 
-### 4-7. 다국어 / หลายภาษา
-오른쪽 위에서 English / 한국어 / ไทย를 바꾸면 화면 문구가 모두 바뀝니다 (위 4-0은 English, 아래는 ไทย).
+### 5-7. 로그인 (v3)
+가운데 제목, 네모 입력칸, 검은 버튼. 로그인 상태 유지 체크박스, 아이디로 회원가입, 비밀번호 분실, 로그인 없이 관리자 문의.
 
+![로그인](docs/screenshots/v3_01_login.png)
+
+### 5-8. 답변 평가 · 관리자 문의 · 내 기록
+![답변 평가](docs/screenshots/v3_06_autoreply_rating.png)
+![관리자 문의 채팅](docs/screenshots/v3_07_contact_admin.png)
+![내 기록](docs/screenshots/v3_08_history.png)
+
+### 5-9. 관리자 대시보드
+시스템 상태(백엔드 2개 버전·워밍업), 사용량·가입자 그래프, 낮은 평가 답변, 사용자 관리, 문의함, CSV·DB 백업.
+
+![관리자 대시보드](docs/screenshots/v3_11_admin.png)
+
+### 5-10. 테마 · 다국어 · 모바일
+![테마 메뉴](docs/screenshots/v3_09_theme_menu.png)
+![어두운 테마](docs/screenshots/v3_10_dark_home.png)
 ![태국어 화면](docs/screenshots/v2_15_lang_th.png)
 
-### 4-8. (이전) 로컬·Docker·Tunnel 실행 증빙
-- API 문서(Swagger): 8000(댓글·ML·RAG), 8001(CNN·YOLO)
+<img src="docs/screenshots/v3_12_mobile.png" width="300" alt="모바일">
 
+### 5-11. 배포 · Docker 증빙
+![Streamlit Cloud 로그](docs/screenshots/v2_02_cloud_logs.png)
 ![8000 /docs](docs/screenshots/12_docs_8000.png)
 ![8001 /docs](docs/screenshots/13_docs_8001.png)
 ![Docker build](docs/screenshots/18_docker_build.png)
-![Cloudflare Tunnel](docs/screenshots/19_cloudflare_tunnel.png)
 
-## 5. 한계 / ข้อจำกัด
-- (대안) Cloudflare 임시 터널은 Mac이 켜져 있고 Docker 컨테이너가 실행 중일 때만 접속되며, 주소가 실행할 때마다 바뀝니다.
-- Streamlit Community Cloud 무료 플랜은 메모리가 제한되어 있어, torch·YOLO를 처음 불러올 때 느리거나 메모리 부족으로 재시작될 수 있습니다. 이 경우 Docker + Cloudflare Tunnel(3-4)로 시연합니다.
-- 댓글 데이터는 메모리(`backend/storage.py`)에 저장되어 서버 재시작 시 사라집니다 (DB 미사용).
-- RAG 문서는 메모리 벡터 스토어(`InMemoryVectorStore`)에 저장되어 서버 재시작 시 사라집니다.
-- CNN(ResNet-18)과 YOLO(YOLOv8n)는 과제 요구사항대로 **추가 학습 없이 사전 학습 모델**을 사용합니다. 그래서 학습하지 않은 물체(예: 풍선)는 가장 비슷한 클래스(예: traffic light, apple)로 잘못 인식될 수 있고, 이때 신뢰도는 0.3 안팎으로 낮게 나옵니다. 임계값을 0.5로 올리면 대부분 걸러지며, 정확도를 더 높이려면 해당 물체 데이터로 파인튜닝하는 것이 향후 과제입니다.
-- 클래스 이름 번역은 COCO 80개와 ImageNet 개·고양이 123개만 제공합니다. 나머지 ImageNet 클래스는 영어로 표시됩니다.
-- YOLO 결과 이미지 위의 박스 글자는 백엔드가 그리므로 영어로 표시됩니다.
-- 카드 이미지(`frontend/assets/`)는 수업 시연용으로만 사용합니다. 파일이 없으면 그라데이션 색으로 표시됩니다.
+---
 
-## 🔐 Login & Admin / 로그인·관리자 / ล็อกอินและแอดมิน
-- 회원가입·로그인 후 모든 모듈 사용 가능 (SQLite `data/app.db`, PBKDF2 비밀번호 해시, Bearer 토큰 7일)
-- 질문 작성자 = 가입한 아이디, 질문 ID = 서버에서 생성한 `uuid4`
-- 관리자 계정은 환경변수 / Streamlit Secrets 의 `ADMIN_USERNAME`, `ADMIN_PASSWORD` 로 자동 생성
-- 관리자 기능: 사용자 권한 변경·삭제, 답변 직접 수정, 질문 삭제, 자동 답장 설정, RAG 문서 전체 삭제
+## 6. 보안·데이터 저장
 
-## 🧠 Model choice & AI recommendation / 모델 선택·AI 추천 / เลือกโมเดลและ AI แนะนำ
-- CNN: ResNet-18 (수업 기본) · ResNet-50 · EfficientNet-B0 · MobileNetV3-Large
-- YOLO: YOLOv8n (수업 기본) · YOLO11n · YOLOv8s · YOLO11s (처음 사용할 때 자동 다운로드)
-- ✨ AI 추천: Gemini가 업로드한 이미지를 보고 가장 알맞은 모델과 이유를 제안 (`POST /api/recommend`)
-- 🌓 테마 4단계: 밝게 · 세피아 · 어둡게 · 검정
+| 항목 | 방식 |
+|------|------|
+| 비밀번호 | 원문 저장 안 함 — salt + **PBKDF2-SHA256 20만 회** 해시 |
+| 로그인 | 랜덤 Bearer 토큰(7일), DB에는 SHA-256 해시만 저장 |
+| 무차별 대입 방지 | 로그인 5회 실패 → 15분 잠금, 복구 코드도 15분에 5회 |
+| 비밀번호 분실 | 가입 때 1회만 보여주는 **복구 코드** → 임시 비밀번호(사용한 코드는 폐기) / 또는 관리자 문의 |
+| 권한 | 일반 사용자는 자기 질문·기록만, 관리자 전용 API는 서버에서 403 |
+| 쿠키 | 사용자가 "로그인 상태 유지"를 체크할 때만 저장, 로그아웃 시 삭제 |
+| URL 이미지 | http(s)만, 내부망(localhost 등) 차단, 10MB 제한 |
+| 데이터 | SQLite `data/app.db` (users · sessions · comments · history · tickets) |
 
-## 🧪 Explainability & admin tools / 설명 가능성·관리 도구 / อธิบายผลและเครื่องมือแอดมิน
-- CNN **Grad-CAM** 히트맵 · Titanic **SHAP** (XGBoost TreeSHAP) · CNN/YOLO **4개 모델 비교**
-- 🏗️ **System** 페이지: MVC 구조 + OpenAPI 실시간 API 목록
-- 관리자: 🔥 모델 워밍업 · Gemini 연결 확인 · 💾 DB 백업/복원 (Streamlit Cloud Reboot 대비)
-- 📱 모바일 화면 대응
+---
+
+## 7. 한계와 해결 방법 / ข้อจำกัด
+
+- **Streamlit Cloud Reboot 시 데이터 초기화**: 무료 플랜 디스크는 임시라 Reboot하면 `data/app.db`가 지워집니다 (git push로 업데이트할 때는 유지). → 관리자 페이지 💾 **백업 다운로드 → Reboot 뒤 복원**. 영구 저장은 Supabase 같은 외부 DB가 향후 과제입니다.
+- **RAG 문서**는 메모리 벡터 스토어라 서버 재시작 시 다시 업로드해야 합니다.
+- **쿠키**: Streamlit Cloud는 서버가 쿠키를 직접 읽지 못해서, 브라우저 JS가 쿠키를 읽어 `?resume=`으로 한 번 전달하고 바로 주소에서 지웁니다. 새로고침 때 로그인 화면이 1초쯤 보일 수 있습니다.
+- **Gemini 무료 사용량**: 초과하면 `gemini-3.5-flash-lite`로 자동 전환하고, 둘 다 초과하면 짧은 안내 문구를 보여 줍니다. AI 추천은 모델 투표로 대체됩니다.
+- **사전 학습 모델의 클래스 한계**: CNN·YOLO는 과제 요구대로 추가 학습 없이 사전 학습 모델을 사용합니다. YOLO(COCO 80)는 레몬·키위 같은 클래스가 없어 비슷한 클래스로 인식할 수 있어, 'orange'는 ResNet으로 이름을 다시 확인합니다. 근본적으로는 해당 데이터로 파인튜닝하는 것이 향후 과제입니다.
+- **메모리**: 무료 플랜 RAM이 제한되어 CNN·YOLO 모델은 최근 2개씩만 메모리에 유지합니다. 처음 쓰는 모델은 다운로드·로딩 때문에 느릴 수 있습니다.
+- 샘플 이미지는 공개 저장소(ImageNet sample images, TensorFlow·PyTorch 예제)에서 가져와 수업 시연용으로만 사용합니다.
