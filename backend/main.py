@@ -122,5 +122,7 @@ def patch_settings(body: dict, _: dict = Depends(auth.require_admin)):
     return settings.config
 
 
+from .recommend import router as recommend_router
+app.include_router(recommend_router)
 from .rag.router import router as rag_router
 app.include_router(rag_router)

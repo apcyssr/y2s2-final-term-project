@@ -63,14 +63,14 @@ st.set_page_config(page_title="AI & Data Analytics Hub", page_icon="🤖", layou
 # ---------------------------------------------------------------------------
 # Theme (Figma 디자인과 같은 색·모양 / สีและรูปทรงเหมือนใน Figma)
 # ---------------------------------------------------------------------------
-BLUE, GRAY_BG, PURPLE, CIRCLE = "#0088FF", "#F2F2F7", "#65558F", "#ECE6F0"
+BLUE, GRAY_BG, PURPLE, CIRCLE = "#0088FF", "var(--soft)", "#65558F", "var(--chip)"
 
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap');
 .stApp *:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded):not([role="img"]) {{
     font-family: 'Roboto', sans-serif !important; }}
-.stApp {{ background: #FEF7FF; }}
+.stApp {{ background: var(--bg); color: var(--text); }}
 header[data-testid="stHeader"] {{ background: transparent; }}
 
 /* 장르 태그·슬라이더 = 파란색 / แท็กและสไลเดอร์เป็นสีฟ้า */
@@ -78,14 +78,14 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 [data-baseweb="select"] > div, [data-testid="stNumberInput"] > div > div {{ border: none !important; }}
 [data-testid="stNumberInput"] button {{ background: {GRAY_BG} !important; border: none !important; }}
 [data-testid="stExpander"] details {{ border: none; background: {GRAY_BG}; border-radius: 20px; }}
-.block-container {{ max-width: 1200px; background: #fff; border-radius: 28px;
+.block-container {{ max-width: 1200px; background: var(--bg); border-radius: 0;
     padding: 2rem 3rem 3rem; margin-top: 2.5rem; }}
-.hub-title {{ font-size: 2.1rem; font-weight: 500; color: #1D1B20; margin: .2rem 0 1rem; }}
+.hub-title {{ font-size: 2.1rem; font-weight: 500; color: var(--text); margin: .2rem 0 1rem; }}
 .big-title {{ font-size: 3.6rem; font-weight: 500; text-align: center; margin: .5rem 0 1.5rem; }}
 .sec {{ font-size: 1.7rem; font-weight: 600; margin: 1.4rem 0 .6rem; }}
 .sec-c {{ font-size: 2.2rem; font-weight: 700; text-align: center; margin: 2rem 0 1rem; }}
 .label {{ font-size: 1.1rem; margin: .4rem 0; }}
-.muted {{ color: #6B6B78; font-size: .95rem; }}
+.muted {{ color: var(--muted); font-size: .95rem; }}
 
 /* primary button = 파란 알약 / ปุ่มสีฟ้าทรงแคปซูล */
 .stButton > button[kind="primary"], .stFormSubmitButton > button {{
@@ -94,7 +94,7 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 .stButton > button[kind="primary"]:hover {{ background: #0070D6; color: #fff; }}
 /* secondary button = 연보라 칩 / ชิปสีม่วงอ่อน */
 .stButton > button[kind="secondary"] {{ background: {CIRCLE}; border: none;
-    border-radius: 20px; color: #49454F; font-weight: 500; }}
+    border-radius: 20px; color: var(--text2); font-weight: 500; }}
 [class*="st-key-btn_"] button, [class*="st-key-smp_"] button,
 [class*="st-key-menu_"] button, [data-testid="stPopover"] > div > button {{ width: 100%; }}
 
@@ -104,19 +104,19 @@ header[data-testid="stHeader"] {{ background: transparent; }}
     background: {GRAY_BG} !important; border: none !important; border-radius: 30px !important; }}
 [data-testid="stTextArea"] textarea {{ border-radius: 22px !important; }}
 [data-baseweb="input"], [data-baseweb="base-input"] {{ background: transparent !important; border: none !important; }}
-[data-testid="stFileUploaderDropzone"] {{ background: {GRAY_BG}; border: 2px dashed #BFBFCC;
+[data-testid="stFileUploaderDropzone"] {{ background: {GRAY_BG}; border: 2px dashed var(--line2);
     border-radius: 30px; padding: 2rem; }}
 
 /* cards = 흰색 + 그림자 / การ์ดสีขาวมีเงา */
-[class*="st-key-card"] {{ background: #fff; border-radius: 30px; padding: 1.6rem 2rem;
-    box-shadow: 0 0 20px rgba(0,0,0,.18); margin: .4rem 0 1rem; }}
+[class*="st-key-card"] {{ background: var(--card); border-radius: 30px; padding: 1.6rem 2rem;
+    box-shadow: 0 0 20px var(--shadow); margin: .4rem 0 1rem; }}
 
 /* home module tiles */
 .tile-icon {{ width: 96px; height: 96px; border-radius: 50%; background: {CIRCLE};
     display: flex; align-items: center; justify-content: center; margin: 0 auto .5rem; }}
 [class*="st-key-nav_"], [class*="st-key-nav_"] .stButton {{ width: 100%; display: flex; justify-content: center; }}
 [class*="st-key-nav_"] button {{ width: 100%; background: transparent !important; justify-content: center;
-    font-weight: 600; color: #1D1B20; }}
+    font-weight: 600; color: var(--text); }}
 [class*="st-key-btn_open"] button {{ width: 100%; }}
 [class*="st-key-nav_"] button:hover {{ background: {CIRCLE} !important; }}
 .ml-card {{ height: 220px; border-radius: 40px; display: flex; align-items: center;
@@ -127,25 +127,25 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 .chip {{ display: inline-block; background: {GRAY_BG}; border-radius: 16px;
     padding: 3px 12px; margin: 2px 6px 2px 0; font-size: .85rem; }}
 .result-big {{ font-size: 2.4rem; font-weight: 700; color: {BLUE}; text-align: center; }}
-.result-sub {{ text-align: center; color: #6B6B78; }}
+.result-sub {{ text-align: center; color: var(--muted); }}
 
 /* 1. home banner */
-.banner {{ background: #EAF4FF; border-radius: 20px; padding: 2.2rem 2.6rem; color: #1D1B20;
+.banner {{ background: var(--banner); border-radius: 20px; padding: 2.2rem 2.6rem; color: var(--text);
     margin: .3rem 0 1.6rem; border-left: 8px solid {BLUE}; }}
-.banner h1 {{ color: #1D1B20 !important; font-size: 2.3rem; font-weight: 800; margin: 0 0 .3rem; padding: 0; }}
-.banner p {{ color: #49454F; font-size: 1.1rem; margin: 0 0 1.2rem; }}
-.stat {{ display: inline-block; background: #fff; border-radius: 12px; color: #1D1B20;
-    padding: .45rem 1rem; margin-right: .6rem; font-size: .95rem; border: 1px solid #D6E6FA; }}
+.banner h1 {{ color: var(--text) !important; font-size: 2.3rem; font-weight: 800; margin: 0 0 .3rem; padding: 0; }}
+.banner p {{ color: var(--text2); font-size: 1.1rem; margin: 0 0 1.2rem; }}
+.stat {{ display: inline-block; background: var(--card); border-radius: 12px; color: var(--text);
+    padding: .45rem 1rem; margin-right: .6rem; font-size: .95rem; border: 1px solid var(--line); }}
 .stat b {{ font-size: 1.2rem; margin-right: .3rem; }}
 
 /* 2·3. module tiles + hover */
-[class*="st-key-tile_"] {{ background: #fff; border-radius: 24px; padding: 1.4rem 1.1rem 1.1rem;
+[class*="st-key-tile_"] {{ background: var(--card); border-radius: 24px; padding: 1.4rem 1.1rem 1.1rem;
     box-shadow: 0 2px 12px rgba(0,0,0,.08); transition: transform .18s, box-shadow .18s; height: 100%; }}
 [class*="st-key-tile_"]:hover {{ transform: translateY(-6px); box-shadow: 0 14px 30px rgba(0,0,0,.16); }}
 .mod-icon {{ width: 64px; height: 64px; border-radius: 18px; display: flex;
     align-items: center; justify-content: center; margin-bottom: .8rem; }}
-.mod-name {{ font-size: 1.15rem; font-weight: 700; color: #1D1B20; margin-bottom: .3rem; }}
-.mod-desc {{ font-size: .88rem; color: #6B6B78; min-height: 2.8rem; margin-bottom: .6rem; }}
+.mod-name {{ font-size: 1.15rem; font-weight: 700; color: var(--text); margin-bottom: .3rem; }}
+.mod-desc {{ font-size: .88rem; color: var(--muted); min-height: 2.8rem; margin-bottom: .6rem; }}
 .ml-card {{ transition: transform .18s, box-shadow .18s; }}
 .ml-card:hover {{ transform: translateY(-6px); box-shadow: 0 14px 30px rgba(0,0,0,.16); }}
 
@@ -153,8 +153,8 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 .ph {{ display: flex; align-items: center; gap: 1.1rem; margin: .4rem 0 1.4rem; }}
 .ph-icon {{ width: 68px; height: 68px; border-radius: 20px; display: flex;
     align-items: center; justify-content: center; flex-shrink: 0; }}
-.ph-title {{ font-size: 2.1rem; font-weight: 700; color: #1D1B20; line-height: 1.2; }}
-.ph-desc {{ color: #6B6B78; font-size: 1rem; margin: .15rem 0 .4rem; }}
+.ph-title {{ font-size: 2.1rem; font-weight: 700; color: var(--text); line-height: 1.2; }}
+.ph-desc {{ color: var(--muted); font-size: 1rem; margin: .15rem 0 .4rem; }}
 .tag {{ display: inline-block; border-radius: 12px; padding: 2px 10px; margin-right: 6px;
     font-size: .8rem; font-weight: 600; }}
 
@@ -173,7 +173,7 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 [class*="st-key-slide_"] > [data-testid="stLayoutWrapper"] {{ flex: 0 0 150px !important;
     width: 150px !important; min-width: 150px; scroll-snap-align: start; }}
 [class*="st-key-scard_"] {{ flex: 0 0 150px !important; width: 150px !important; min-width: 150px;
-    scroll-snap-align: start; position: relative; background: #fff; border-radius: 20px;
+    scroll-snap-align: start; position: relative; background: var(--card); border-radius: 20px;
     padding: 8px 8px 10px; gap: 6px !important; box-shadow: 0 2px 10px rgba(0,0,0,.10);
     transition: transform .2s, box-shadow .2s; cursor: pointer; }}
 [class*="st-key-scard_"]:hover {{ transform: translateY(-8px) scale(1.04);
@@ -195,13 +195,13 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 /* ‹ › 화살표 (JS가 추가) / ปุ่มลูกศร ‹ › (เพิ่มด้วย JS) */
 .sl-arrow {{ position: absolute; top: 50%; transform: translateY(-50%); z-index: 10;
     width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
-    background: #fff; color: #1D1B20; font-size: 1.6rem; line-height: 1; padding: 0 0 3px;
+    background: var(--card); color: var(--text); font-size: 1.6rem; line-height: 1; padding: 0 0 3px;
     box-shadow: 0 3px 12px rgba(0,0,0,.22); transition: opacity .2s, transform .2s; }}
 .sl-arrow:hover {{ background: {BLUE}; color: #fff; transform: translateY(-50%) scale(1.1); }}
 .sl-prev {{ left: -10px; }}
 .sl-next {{ right: -10px; }}
 .sl-hide {{ opacity: 0; pointer-events: none; }}
-.scard-label {{ text-align: center; font-weight: 600; font-size: .88rem; color: #1D1B20; }}
+.scard-label {{ text-align: center; font-weight: 600; font-size: .88rem; color: var(--text); }}
 
 [class*="st-key-mlcard_"] [data-testid="stElementContainer"]:has(.stButton) {{
     position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; z-index: 3; }}
@@ -213,15 +213,15 @@ header[data-testid="stHeader"] {{ background: transparent; }}
     font-weight: 700; margin-left: 6px; vertical-align: middle; }}
 .role-admin {{ background: #E5484D1F; color: #E5484D; }}
 .role-user {{ background: #0088FF1F; color: #0088FF; }}
-[class*="st-key-login_box"] {{ max-width: 460px; margin: 0 auto; background: #fff; border-radius: 30px;
-    padding: 1.6rem 2rem; box-shadow: 0 0 20px rgba(0,0,0,.15); }}
+[class*="st-key-login_box"] {{ max-width: 460px; margin: 0 auto; background: var(--card); border-radius: 30px;
+    padding: 1.6rem 2rem; box-shadow: 0 0 20px var(--shadow); }}
 
 /* site header (로고·메뉴·정보 띠 / โลโก้·เมนู·แถบข้อมูล) */
 .block-container {{ padding-top: 1.4rem; }}
 [class*="st-key-logo_home"] button {{ background: transparent !important; border: none !important;
     padding: 0 !important; box-shadow: none !important; min-height: 0; }}
 [class*="st-key-logo_home"] button p {{ font-size: 2.1rem !important; font-weight: 900 !important;
-    font-style: italic; letter-spacing: -.5px; color: #1D1B20; white-space: nowrap; }}
+    font-style: italic; letter-spacing: -.5px; color: var(--text); white-space: nowrap; }}
 [class*="st-key-logo_home"] button:hover p {{ color: {BLUE}; }}
 [class*="st-key-hnavbar"] {{ flex-direction: row !important; flex-wrap: wrap; align-items: center;
     gap: .2rem 1.9rem !important; padding: .5rem 0 .3rem; margin-top: .2rem; }}
@@ -230,12 +230,12 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 [class*="st-key-hnav_"] button {{ background: transparent !important; border: none !important;
     border-radius: 0 !important; padding: .25rem 0 !important; min-height: 0; box-shadow: none !important;
     border-bottom: 3px solid transparent !important; }}
-[class*="st-key-hnav_"] button p {{ font-size: 1.08rem; font-weight: 700; color: #1D1B20; }}
+[class*="st-key-hnav_"] button p {{ font-size: 1.08rem; font-weight: 700; color: var(--text); }}
 [class*="st-key-hnav_"] button:hover p {{ color: {BLUE}; }}
-[class*="st-key-hnav_"][class*="_on"] button {{ border-bottom: 3px solid #1D1B20 !important; }}
-.info-strip {{ background: #F2F2F7; margin: .2rem -3rem 1.6rem; padding: .75rem 3rem;
-    display: flex; gap: 2.6rem; flex-wrap: wrap; font-size: .95rem; color: #1D1B20;
-    border-top: 1px solid #E5E5EA; }}
+[class*="st-key-hnav_"][class*="_on"] button {{ border-bottom: 3px solid var(--text) !important; }}
+.info-strip {{ background: var(--soft); margin: .2rem -3rem 1.6rem; padding: .75rem 3rem;
+    display: flex; gap: 2.6rem; flex-wrap: wrap; font-size: .95rem; color: var(--text);
+    border-top: 1px solid var(--line); }}
 
 /* header right: Username 👤  ENG 🌐 (테두리 없는 글자 버튼 / ปุ่มตัวหนังสือไม่มีกรอบ) */
 [class*="st-key-hright"] {{ flex-direction: row !important; justify-content: flex-end;
@@ -244,7 +244,7 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 [class*="st-key-hright"] [data-testid="stPopover"] > div > button {{ background: transparent !important;
     border: none !important; box-shadow: none !important; padding: 0 !important; width: auto; min-height: 0; }}
 [class*="st-key-hright"] [data-testid="stPopover"] > div > button p {{ font-size: 1.2rem; font-weight: 800;
-    color: #1D1B20; display: flex; align-items: center; gap: .7rem; }}
+    color: var(--text); display: flex; align-items: center; gap: .7rem; }}
 [class*="st-key-hright"] [data-testid="stPopover"] > div > button span[role="img"] {{
     font-size: 2rem !important; color: inherit; }}
 [class*="st-key-hright"] [data-testid="stPopover"] > div > button [data-testid="stIconMaterial"] {{
@@ -252,17 +252,145 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 [class*="st-key-hright"] [data-testid="stPopover"] > div > button:hover p {{ color: {BLUE}; }}
 
 /* 5. footer */
-.footer {{ margin: 3rem -3rem -3rem; padding: 2rem 3rem 2.2rem; background: #F2F2F7;
-    border-radius: 0 0 28px 28px; color: #6B6B78; font-size: .92rem; }}
+.footer {{ margin: 3rem -3rem -3rem; padding: 2rem 3rem 2.2rem; background: var(--soft);
+    border-radius: 20px 20px 0 0; color: var(--muted); font-size: .92rem; }}
 .footer-cols {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
-    padding-bottom: 1.4rem; border-bottom: 1px solid #DCDCE3; }}
-.footer h4 {{ font-size: 1.05rem; font-weight: 700; color: #49454F; margin: 0 0 .8rem; padding: 0; }}
+    padding-bottom: 1.4rem; border-bottom: 1px solid var(--line); }}
+.footer h4 {{ font-size: 1.05rem; font-weight: 700; color: var(--text2); margin: 0 0 .8rem; padding: 0; }}
 .footer-cols div div {{ margin: .35rem 0; }}
 .footer-bottom {{ display: flex; justify-content: space-between; flex-wrap: wrap; gap: .6rem;
     padding-top: 1.2rem; }}
 .footer a {{ color: {BLUE}; text-decoration: none; }}
 </style>
 """, unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------------------
+# 테마 4단계 (밝음 / 세피아 / 어두움 / 검정) — CSS 변수로 색을 바꿈
+# ธีม 4 ระดับ (สว่าง / ซีเปีย / มืด / ดำ) — เปลี่ยนสีผ่านตัวแปร CSS
+# ---------------------------------------------------------------------------
+THEMES = {
+    "light": dict(bg="#FFFFFF", card="#FFFFFF", text="#1D1B20", text2="#49454F", muted="#6B6B78",
+                  soft="#F2F2F7", chip="#ECE6F0", line="#E5E5EA", line2="#BFBFCC",
+                  banner="#EAF4FF", shadow="rgba(0,0,0,.15)", swatch_fg="#111111"),
+    "sepia": dict(bg="#FBF7EE", card="#FFFCF6", text="#3B3024", text2="#5A4A38", muted="#7D6E5B",
+                  soft="#F1E9D8", chip="#E9DEC8", line="#E2D6BF", line2="#C9B998",
+                  banner="#F4EAD5", shadow="rgba(80,60,20,.15)", swatch_fg="#111111"),
+    "dim": dict(bg="#1E1E1E", card="#262626", text="#ECECEC", text2="#CFCFD4", muted="#A3A3AD",
+                soft="#323235", chip="#3A3A40", line="#3A3A3E", line2="#55555C",
+                banner="#22303F", shadow="rgba(0,0,0,.55)", swatch_fg="#FFFFFF"),
+    "black": dict(bg="#000000", card="#111111", text="#F2F2F2", text2="#D0D0D5", muted="#9A9AA3",
+                  soft="#1C1C1E", chip="#2A2A2E", line="#2A2A2E", line2="#48484E",
+                  banner="#0D1B2A", shadow="rgba(0,0,0,.7)", swatch_fg="#FFFFFF"),
+}
+if "theme" not in st.session_state:
+    qt = st.query_params.get("theme", "light")
+    st.session_state.theme = qt if qt in THEMES else "light"
+
+
+def _set_theme(name: str):
+    st.session_state.theme = name
+    st.query_params["theme"] = name
+
+
+def theme_css() -> str:
+    th = THEMES[st.session_state.theme]
+    dark = st.session_state.theme in ("dim", "black")
+    vars_ = "".join(f"--{k}:{v};" for k, v in th.items())
+    return f"""<style>
+:root, .stApp {{ {vars_} color-scheme: {"dark" if dark else "light"}; }}
+html, body {{ background: var(--bg) !important; }}
+/* Streamlit 기본 위젯 글자색 / สีตัวอักษรของวิดเจ็ต Streamlit */
+.stApp [data-testid="stMarkdownContainer"], .stApp [data-testid="stWidgetLabel"],
+.stApp [data-testid="stWidgetLabel"] p, .stApp [data-testid="stCaptionContainer"],
+.stApp [data-testid="stMetricLabel"], .stApp [data-testid="stMetricValue"],
+.stApp [data-testid="stExpander"] summary, .stApp [data-baseweb="tab"],
+.stApp [data-testid="stFileUploaderDropzoneInstructions"], .stApp [data-testid="stFileUploaderFile"],
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 {{ color: var(--text); }}
+.stApp [data-testid="stCaptionContainer"] {{ color: var(--muted); }}
+.stApp button [data-testid="stMarkdownContainer"] {{ color: inherit; }}
+/* :where() = 우선순위 0 → 로고·메뉴·카드 버튼의 개별 스타일이 이김 / ให้สไตล์เฉพาะปุ่มชนะ */
+:where(.stButton > button[kind="secondary"], .stDownloadButton > button,
+[data-testid="stPopover"] > div > button, [data-testid="stFileUploaderDropzone"] button) {{
+    background: var(--chip) !important; color: var(--text) !important; border-color: var(--line) !important; }}
+[data-testid="stPopoverBody"], [data-baseweb="popover"] > div, [data-baseweb="menu"], [role="listbox"] {{
+    background: var(--card) !important; color: var(--text) !important; }}
+[role="option"] {{ color: var(--text) !important; }}
+[role="option"]:hover, [role="option"][aria-selected="true"] {{ background: var(--soft) !important; }}
+.stApp input, .stApp textarea, [data-baseweb="select"] div {{ color: var(--text) !important;
+    -webkit-text-fill-color: var(--text); }}
+.stApp input::placeholder, .stApp textarea::placeholder {{ color: var(--muted) !important;
+    -webkit-text-fill-color: var(--muted); }}
+[data-testid="stForm"] {{ border-color: var(--line) !important; }}
+/* 입력칸·선택칸 배경 (새 Streamlit 구조) / พื้นหลังช่องกรอกและช่องเลือก */
+.stApp [data-testid="stSelectbox"] > div > div, .stApp [data-testid="stMultiSelect"] > div > div,
+.stApp [data-testid="stTextInputRootElement"], .stApp [data-testid="stTextAreaRootElement"],
+.stApp [data-testid="stNumberInputContainer"], .stApp [data-testid="stTextInputField"],
+.stApp [data-testid="stNumberInputField"] {{
+    background: var(--soft) !important; border-color: transparent !important; }}
+.stApp [data-testid="stSelectbox"] svg, .stApp [data-testid="stMultiSelect"] svg {{ color: var(--text); fill: currentColor; }}
+.stApp [data-testid="stFileUploaderDropzoneInstructions"] * {{ color: var(--muted) !important; }}
+[data-baseweb="tab-list"] {{ border-color: var(--line) !important; }}
+[data-testid="stHeader"], [data-testid="stToolbar"] {{ color: var(--text); }}
+[data-testid="stMetric"] {{ color: var(--text); }}
+hr {{ border-color: var(--line) !important; }}
+/* 표 (st.dataframe 대신 HTML 표) / ตาราง HTML */
+.htable-wrap {{ overflow-x: auto; }}
+table.htable {{ width: 100%; border-collapse: collapse; font-size: .9rem; color: var(--text); }}
+table.htable th {{ text-align: left; color: var(--muted); font-weight: 600; padding: .45rem .6rem;
+    border-bottom: 2px solid var(--line); white-space: nowrap; background: transparent; }}
+table.htable td {{ padding: .45rem .6rem; border-bottom: 1px solid var(--line); white-space: nowrap;
+    background: transparent; }}
+table.htable td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
+table.htable tr:hover td {{ background: var(--soft); }}
+table.htable tr.best td {{ font-weight: 700; color: {BLUE}; }}
+/* 테마 선택 칸 / ช่องเลือกธีม */
+[class*="st-key-themebar"] {{ flex-direction: row !important; gap: 0 !important; }}
+[class*="st-key-themebar"] > div {{ flex: 0 0 auto !important; width: auto !important; }}
+[class*="st-key-theme_"] button {{ width: 78px; height: 56px; border-radius: 0 !important;
+    border: 2px solid #555 !important; font-size: 1.3rem; }}
+[class*="st-key-theme_"] button p {{ font-size: 1.35rem !important; font-weight: 800 !important; }}
+.st-key-theme_light button {{ background: #FFFFFF !important; color: #111 !important; border-radius: 12px 0 0 12px !important; }}
+.st-key-theme_sepia button {{ background: #FBF7EE !important; color: #111 !important; }}
+.st-key-theme_dim button {{ background: #262626 !important; color: #fff !important; }}
+.st-key-theme_black button {{ background: #000000 !important; color: #fff !important; border-radius: 0 12px 12px 0 !important; }}
+.st-key-theme_light_on button, .st-key-theme_sepia_on button,
+.st-key-theme_dim_on button, .st-key-theme_black_on button {{ border: 3px solid #4DB6AC !important; }}
+.st-key-theme_light_on button {{ background: #FFFFFF !important; color: #111 !important; border-radius: 12px 0 0 12px !important; }}
+.st-key-theme_sepia_on button {{ background: #FBF7EE !important; color: #111 !important; }}
+.st-key-theme_dim_on button {{ background: #262626 !important; color: #fff !important; }}
+.st-key-theme_black_on button {{ background: #000000 !important; color: #fff !important; border-radius: 0 12px 12px 0 !important; }}
+.theme-title {{ font-size: 1.3rem; font-weight: 800; margin: 0 0 .6rem; color: var(--text); }}
+</style>"""
+
+
+st.markdown(theme_css(), unsafe_allow_html=True)
+
+
+def html_table(rows, best_col: str = None, higher_better: bool = True):
+    """st.dataframe 대신 테마 색을 따르는 HTML 표 / ตาราง HTML ที่เปลี่ยนสีตามธีม"""
+    rows = list(rows or [])
+    if not rows:
+        return
+    cols = list(rows[0].keys())
+    best = None
+    if best_col and best_col in cols:
+        vals = [r[best_col] for r in rows if isinstance(r.get(best_col), (int, float))]
+        if vals:
+            best = max(vals) if higher_better else min(vals)
+
+    def cell(v):
+        if isinstance(v, float):
+            return f'<td class="num">{v:.4g}</td>'
+        if isinstance(v, int):
+            return f'<td class="num">{v}</td>'
+        return f"<td>{html.escape(str(v))}</td>"
+    head = "".join(f"<th>{html.escape(str(c))}</th>" for c in cols)
+    body = "".join(
+        f'<tr class="{"best" if best is not None and r.get(best_col) == best else ""}">'
+        + "".join(cell(r.get(c, "")) for c in cols) + "</tr>" for r in rows)
+    st.markdown(f'<div class="htable-wrap"><table class="htable"><thead><tr>{head}</tr></thead>'
+                f'<tbody>{body}</tbody></table></div>', unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
@@ -286,7 +414,7 @@ TEXT = {
     "details": ["Details", "상세", "รายละเอียด"],
     # home
     "hub": ["AI & Data Analytics Hub", "AI·데이터 분석 허브", "ศูนย์รวม AI และการวิเคราะห์ข้อมูล"],
-    "ai_modules": ["AI Modules →", "AI 모듈 →", "โมดูล AI →"],
+    "ai_modules": ["AI Modules", "AI 모듈", "โมดูล AI"],
     "m_auto_reply": ["Auto Reply (Gemini)", "자동 답변 (Gemini)", "ตอบกลับอัตโนมัติ (Gemini)"],
     "m_ml": ["Machine Learning", "머신러닝", "แมชชีนเลิร์นนิง"],
     "m_cnn": ["CNN", "CNN", "CNN"],
@@ -466,6 +594,27 @@ TEXT = {
     "manage_q": ["Manage questions", "질문 관리", "จัดการคำถาม"],
     "manage_rag": ["RAG documents", "RAG 문서", "เอกสาร RAG"],
     "admin_only": ["Admins only", "관리자만 볼 수 있습니다", "เฉพาะแอดมิน"],
+    # theme
+    "theme": ["Color theme", "색상 테마", "ธีมสี"],
+    "th_light": ["Light", "밝게", "สว่าง"],
+    "th_sepia": ["Sepia", "세피아", "ซีเปีย"],
+    "th_dim": ["Dim", "어둡게", "มืด"],
+    "th_black": ["Black", "검정", "ดำ"],
+    # model choice + AI recommend
+    "model": ["Model", "모델", "โมเดล"],
+    "default_model": ["course default", "수업 기본", "ค่าเริ่มต้นของวิชา"],
+    "ai_recommend": ["✨ AI recommend", "✨ AI 추천", "✨ ให้ AI แนะนำ"],
+    "recommending": ["Asking Gemini which model fits this image...",
+                     "Gemini에게 이 이미지에 맞는 모델을 묻는 중...",
+                     "กำลังถาม Gemini ว่าโมเดลไหนเหมาะกับรูปนี้..."],
+    "rec_title": ["AI recommends", "AI 추천 모델", "AI แนะนำ"],
+    "use_model": ["Use this model", "이 모델 사용", "ใช้โมเดลนี้"],
+    "rec_using": ["✅ Already using it", "✅ 이미 사용 중", "✅ ใช้อยู่แล้ว"],
+    "rec_fail": ["AI recommendation is unavailable right now, so the course default is suggested.",
+                 "지금은 AI 추천을 쓸 수 없어 수업 기본 모델을 제안합니다.",
+                 "ตอนนี้ใช้ AI แนะนำไม่ได้ จึงเสนอโมเดลเริ่มต้นของวิชาแทน"],
+    "used_model": ["Model used", "사용한 모델", "โมเดลที่ใช้"],
+    "speed": ["speed", "속도", "ความเร็ว"],
     # samples (데모용 샘플 / ไฟล์ตัวอย่างสำหรับสาธิต)
     "or_sample": ["…or try a sample", "…또는 샘플로 체험하기", "…หรือลองใช้ไฟล์ตัวอย่าง"],
     "use": ["Use", "사용", "ใช้"],
@@ -482,7 +631,9 @@ TEXT = {
     "s_dog": ["Samoyed", "사모예드", "ซามอยด์"],
     "s_corgi": ["Corgi", "코기", "คอร์กี้"],
     "s_shepherd": ["German Shepherd", "저먼 셰퍼드", "เยอรมันเชพเพิร์ด"],
-    "s_cat": ["Cat", "고양이", "แมว"],
+    "s_cat": ["Tabby cat", "고등어 고양이", "แมวลายสลิด"],
+    "s_persian": ["Persian", "페르시안", "เปอร์เซีย"],
+    "s_siamese": ["Siamese", "샴", "วิเชียรมาศ"],
     "s_fruits": ["Fruits", "과일", "ผลไม้"],
     "s_street_bus": ["Street & bus", "거리와 버스", "ถนนและรถบัส"],
     "s_beach_kites": ["Beach & kites", "해변과 연", "ชายหาดและว่าว"],
@@ -609,7 +760,8 @@ def img_uri(name: str):
 # ไฟล์ตัวอย่าง — สาธิตได้ทันทีโดยไม่ต้องหาไฟล์จากอินเทอร์เน็ต
 # ---------------------------------------------------------------------------
 SAMPLES = Path(__file__).resolve().parent / "samples"
-CNN_SAMPLES = ["dog.jpg", "corgi.jpg", "shepherd.jpg", "cat.jpg", "fruits.jpg"]
+CNN_SAMPLES = ["dog.jpg", "corgi.jpg", "shepherd.jpg", "cat.jpg", "persian.jpg", "siamese.jpg",
+               "fruits.jpg"]
 YOLO_SAMPLES = ["street_bus.jpg", "beach_kites.jpg", "corgi.jpg", "fruits.jpg"]
 RAG_SAMPLE = "shop_faq.md"
 MAX_URL_BYTES = 10 * 1024 * 1024   # URL 이미지 최대 10MB / รูปจากลิงก์ไม่เกิน 10MB
@@ -803,6 +955,65 @@ def image_input(key: str, samples: list):
     return src
 
 
+sys.path.insert(0, str(ROOT))
+from backend.model_catalog import CATALOG, default_id   # noqa: E402  (torch 없이 import 가능)
+
+
+def _recommend(key: str, task: str, up):
+    """Gemini에게 모델 추천 받기 / ขอให้ Gemini แนะนำโมเดล"""
+    with st.spinner(t("recommending")):
+        res = call("POST", "/api/recommend", timeout=60,
+                   params={"task": task, "lang": st.session_state.lang},
+                   files={"file": (up.name, up.getvalue(), up.type or "image/jpeg")})
+    st.session_state[f"{key}_rec"] = (up.name, res) if res else None
+
+
+def _use_model(key: str, model_id: str):
+    st.session_state[f"{key}_model"] = model_id
+
+
+def model_picker(key: str, task: str, up) -> str:
+    """모델 선택 (기본 = 수업 모델) + AI 추천 / เลือกโมเดล (ค่าเริ่มต้น = ของวิชา) + AI แนะนำ"""
+    models = {m["id"]: m for m in CATALOG[task]}
+    skey = f"{key}_model"
+    if st.session_state.get(skey) not in models:
+        st.session_state[skey] = default_id(task)
+    lang = st.session_state.lang
+
+    def name(mid):
+        m = models[mid]
+        return m["name"] + (f'  ·  {t("default_model")}' if m["default"] else "")
+
+    st.markdown(f'<div class="label" style="margin-top:.8rem">{t("model")}</div>', unsafe_allow_html=True)
+    c1, c2 = st.columns([3, 2], vertical_alignment="center")
+    c1.selectbox(t("model"), list(models), key=skey, format_func=name, label_visibility="collapsed")
+    c2.button(t("ai_recommend"), key=f"btn_{key}_rec", disabled=up is None,
+              on_click=_recommend, args=(key, task, up))
+    m = models[st.session_state[skey]]
+    st.caption(f'{m["params"]} params · {m["metric"]} {m["score"]} · {t("speed")} {"⚡" * m["speed"]}'
+               f' — {m["note"][lang]}')
+
+    rec = st.session_state.get(f"{key}_rec")
+    if up is not None and rec and rec[0] == up.name:
+        r = rec[1]
+        rm = models.get(r["model"], models[default_id(task)])
+        if r.get("source") == "gemini":
+            with st.container(key=f"card_{key}_rec"):
+                st.markdown(f'<div class="muted">✨ {t("rec_title")}</div>'
+                            f'<div style="font-size:1.4rem;font-weight:800">{html.escape(rm["name"])}</div>'
+                            f'<div class="muted">🖼️ {html.escape(r.get("image", ""))}</div>'
+                            f'<div style="margin-top:.3rem">{html.escape(r.get("reason", ""))}</div>',
+                            unsafe_allow_html=True)
+                if rm["id"] == st.session_state[skey]:
+                    st.caption(t("rec_using"))
+                else:
+                    st.button(t("use_model"), key=f"btn_{key}_userec", type="primary",
+                              on_click=_use_model, args=(key, rm["id"]))
+        else:
+            st.info(t("rec_fail"))
+    return st.session_state[skey]
+
+
 def icon_html(key: str, size: int, color: str) -> str:
     """auto_reply 는 Gemini 로고(있으면), 나머지는 SVG 아이콘"""
     if key == "auto_reply" and img_uri("gemini"):
@@ -876,6 +1087,17 @@ def logout():
     go("home")
 
 
+def theme_menu():
+    """테마 4단계 선택 (readawrite 방식) / เลือกธีม 4 ระดับ"""
+    cur = st.session_state.theme
+    with st.popover(":material/contrast:"):
+        st.markdown(f'<div class="theme-title">{t("theme")}</div>', unsafe_allow_html=True)
+        with st.container(key="themebar"):
+            for name in THEMES:
+                st.button("T", key=f"theme_{name}{'_on' if name == cur else ''}",
+                          on_click=_set_theme, args=(name,), help=t("th_" + name))
+
+
 def lang_menu():
     """ENG / 한 / ไทย + 🌐 — 누르면 언어 선택 / กดแล้วเลือกภาษา"""
     cur = st.session_state.get("lang", "ko")
@@ -908,6 +1130,7 @@ def site_header(show_nav: bool = True):
     with c2, st.container(key="hright"):
         if st.session_state.get("token"):
             user_menu()
+        theme_menu()
         lang_menu()
     if not show_nav:
         st.markdown('<div class="info-strip"></div>', unsafe_allow_html=True)
@@ -1096,11 +1319,11 @@ def metrics_block(m: dict, key: str):
     with c1:
         st.markdown(f'<div class="label">{t("model_cmp")}</div>', unsafe_allow_html=True)
         with st.container(key=f"card_{key}_cv"):
-            st.dataframe(m["cv_comparison"])
+            html_table(m["cv_comparison"], best_col="F1-Score")
     with c2:
         st.markdown(f'<div class="label">{t("test_results")}</div>', unsafe_allow_html=True)
         with st.container(key=f"card_{key}_test"):
-            st.dataframe(m["test_result"])
+            html_table(m["test_result"])
 
 
 def page_titanic():
@@ -1192,33 +1415,37 @@ def page_cnn():
     with left:
         sec(t("upload_image"))
         up = image_input("cnn", CNN_SAMPLES)
+        model = model_picker("cnn", "cnn", up)
         if up:
             if st.button(t("classify"), key="btn_cnn", type="primary"):
                 with st.spinner(t("analyzing")):
-                    res = call("POST", "/api/cnn/classify", base=CV_API, timeout=60,
+                    res = call("POST", "/api/cnn/classify", base=CV_API, timeout=120,
+                               params={"model": model},
                                files={"file": (up.name, up.getvalue(), up.type)})
-                st.session_state.cnn_res = (up.name, res) if res else None
+                st.session_state.cnn_res = ((up.name, model), res) if res else None
     with right:
         sec(t("prediction"))
         if up:   # 선택한 이미지를 결과 위에 표시 / แสดงรูปที่เลือกไว้เหนือผลทำนาย
             st.image(up.getvalue(), caption=f'✅ {t("using_sample")}: {up.name}', width=360)
         saved = st.session_state.get("cnn_res")
         with st.container(key="card_cnn"):
-            if not up or not saved or saved[0] != up.name:
+            if not up or not saved or saved[0] != (up.name, model):
                 st.markdown(f'<div class="muted">{t("cnn_hint")}</div>', unsafe_allow_html=True)
             else:
                 res = saved[1]
                 label = t(res["label"]) if res["label"] in ("dog", "cat", "other") else res["label"]
+                mname = next(m["name"] for m in CATALOG["cnn"] if m["id"] == res.get("model", model))
                 st.markdown(f'<div class="muted">{t("pred_class")}</div>'
-                            f'<div style="font-size:2.2rem;font-weight:700">{label}</div>',
+                            f'<div style="font-size:2.2rem;font-weight:700">{label}</div>'
+                            f'<div class="muted">{t("used_model")}: <b>{mname}</b></div>',
                             unsafe_allow_html=True)
                 st.progress(float(res["dog_prob"]), text=f'{t("dog_p")} {res["dog_prob"] * 100:.1f}%')
                 st.progress(float(res["cat_prob"]), text=f'{t("cat_p")} {res["cat_prob"] * 100:.1f}%')
                 with st.expander(t("top5_title")):
                     st.caption(t("top5_help"))
-                    st.dataframe([{t("col_class"): tr_with_original(r["label"], st.session_state.lang),
-                                   t("col_prob"): f'{r["probability"] * 100:.1f}%'}
-                                  for r in res["top5"]], hide_index=True)
+                    html_table([{t("col_class"): tr_with_original(r["label"], st.session_state.lang),
+                                 t("col_prob"): f'{r["probability"] * 100:.1f}%'}
+                                for r in res["top5"]])
 
 
 def page_yolo():
@@ -1228,25 +1455,27 @@ def page_yolo():
     with left:
         sec(t("upload_image"))
         yup = image_input("yolo", YOLO_SAMPLES)
+        model = model_picker("yolo", "yolo", yup)
         conf = st.slider(t("conf"), 0.05, 0.95, 0.25, 0.05, key="yolo_conf")
         if yup:
             if st.button(t("detect"), key="btn_yolo", type="primary"):
                 with st.spinner(t("analyzing")):
-                    res = call("POST", "/api/yolo/detect", base=CV_API, timeout=60,
-                               params={"conf": conf},
+                    res = call("POST", "/api/yolo/detect", base=CV_API, timeout=120,
+                               params={"conf": conf, "model": model},
                                files={"file": (yup.name, yup.getvalue(), yup.type)})
-                st.session_state.yolo_res = (yup.name, res) if res else None
+                st.session_state.yolo_res = ((yup.name, model), res) if res else None
     saved = st.session_state.get("yolo_res")
-    res = saved[1] if (yup and saved and saved[0] == yup.name) else None
+    res = saved[1] if (yup and saved and saved[0] == (yup.name, model)) else None
     with right:
         sec(t("det_result"))
         if res:
-            st.image(base64.b64decode(res["image_base64"]))
+            mname = next(m["name"] for m in CATALOG["yolo"] if m["id"] == res.get("model", model))
+            st.image(base64.b64decode(res["image_base64"]), caption=f'{t("used_model")}: {mname}')
         elif yup:
             st.image(yup.getvalue(), caption=f'{t("original")}: {yup.name}')
         else:
-            st.markdown(f'<div class="ml-card" style="background:#D9D9D9">'
-                        f'{svg(ICONS["yolo"], 64, "#6B6B78")}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="ml-card" style="background:var(--soft)">'
+                        f'{svg(ICONS["yolo"], 64, "var(--muted)")}</div>', unsafe_allow_html=True)
     if res:
         sec(t("det_objects"))
         with st.container(key="card_yolo"):
@@ -1266,7 +1495,7 @@ def page_yolo():
                              "x1": round(o["box"][0]), "y1": round(o["box"][1]),
                              "x2": round(o["box"][2]), "y2": round(o["box"][3])}
                             for o in res["objects"]]
-                    st.dataframe(rows, hide_index=True)
+                    html_table(rows)
 
 
 def page_rag():
@@ -1297,7 +1526,7 @@ def page_rag():
     if docs is not None:
         with st.expander(f'{t("saved_docs")} ({len(docs["documents"])})'):
             if docs["documents"]:
-                st.dataframe(docs["documents"])
+                html_table(docs["documents"])
                 if is_admin() and st.button(t("delete_all"), key="rag_reset_btn"):
                     call("DELETE", "/api/rag/documents")
                     st.rerun()
@@ -1405,7 +1634,7 @@ def page_admin():
         for u in users:
             c = st.columns([0.6, 2.2, 1.4, 2.2, 2.2, 1.8, 1.4])
             mine = u["id"] == me["id"]
-            c[0].write(u["id"])
+            c[0].markdown(f'<span class="muted">{u["id"]}</span>', unsafe_allow_html=True)
             c[1].markdown(f'**{html.escape(u["username"])}** {t("you") if mine else ""}')
             c[2].markdown(role_badge(u["role"]), unsafe_allow_html=True)
             c[3].write((u["created_at"] or "")[:16].replace("T", " "))

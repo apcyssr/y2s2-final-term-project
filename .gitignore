@@ -8,3 +8,6 @@ backend/ml/data/
 frontend/assets/
 frontend/assets/
 data/
+/*.pt
+backend/yolo/*.pt
+!backend/yolo/yolov8n.pt
