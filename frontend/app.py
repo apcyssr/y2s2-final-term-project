@@ -92,7 +92,7 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 /* secondary button = 연보라 칩 / ชิปสีม่วงอ่อน */
 .stButton > button[kind="secondary"] {{ background: {CIRCLE}; border: none;
     border-radius: 20px; color: #49454F; font-weight: 500; }}
-[class*="st-key-btn_"] button {{ width: 100%; }}
+[class*="st-key-btn_"] button, [class*="st-key-smp_"] button {{ width: 100%; }}
 
 /* inputs = 회색 둥근 칸 / ช่องกรอกสีเทาขอบมน */
 [data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
@@ -318,6 +318,22 @@ TEXT = {
     "answer": ["Answer", "답변", "คำตอบ"],
     "sources": ["Sources", "출처", "แหล่งอ้างอิง"],
     "source_chunks": ["Source chunks", "근거 조각", "ชิ้นที่ใช้อ้างอิง"],
+    # samples (데모용 샘플 / ไฟล์ตัวอย่างสำหรับสาธิต)
+    "or_sample": ["…or try a sample", "…또는 샘플로 체험하기", "…หรือลองใช้ไฟล์ตัวอย่าง"],
+    "use": ["Use", "사용", "ใช้"],
+    "using_sample": ["Using sample", "샘플 사용 중", "กำลังใช้ไฟล์ตัวอย่าง"],
+    "s_dog": ["Dog", "개", "หมา"],
+    "s_cat": ["Cat", "고양이", "แมว"],
+    "s_fruits": ["Fruits (not a pet)", "과일 (반려동물 아님)", "ผลไม้ (ไม่ใช่สัตว์)"],
+    "s_street_bus": ["Street & bus", "거리와 버스", "ถนนและรถบัส"],
+    "s_beach_kites": ["Beach & kites", "해변과 연", "ชายหาดและว่าว"],
+    "sample_doc": ["📄 Upload sample document (shop FAQ)", "📄 샘플 문서 업로드 (쇼핑몰 FAQ)",
+                   "📄 อัปโหลดเอกสารตัวอย่าง (FAQ ร้านค้า)"],
+    "download_sample": ["⬇️ View sample file", "⬇️ 샘플 파일 보기", "⬇️ ดูไฟล์ตัวอย่าง"],
+    "sample_qs": ["Sample questions", "예시 질문", "คำถามตัวอย่าง"],
+    "sq1": ["How do I get a refund?", "환불은 어떻게 하나요?", "ขอคืนเงินได้อย่างไร?"],
+    "sq2": ["Is shipping free?", "배송비는 무료인가요?", "ส่งฟรีไหม?"],
+    "sq3": ["When do my points expire?", "적립금은 언제 소멸되나요?", "แต้มสมาชิกหมดอายุเมื่อไร?"],
 }
 
 if "lang" not in st.session_state:
@@ -411,6 +427,59 @@ def img_uri(name: str):
     for p in sorted(ASSETS.glob(name + ".*")):
         if p.suffix.lower() in MIME:
             return f"data:{MIME[p.suffix.lower()]};base64,{base64.b64encode(p.read_bytes()).decode()}"
+    return None
+
+
+# ---------------------------------------------------------------------------
+# 샘플 파일 (frontend/samples/) — 인터넷에서 파일을 찾지 않고 바로 시연
+# ไฟล์ตัวอย่าง — สาธิตได้ทันทีโดยไม่ต้องหาไฟล์จากอินเทอร์เน็ต
+# ---------------------------------------------------------------------------
+SAMPLES = Path(__file__).resolve().parent / "samples"
+CNN_SAMPLES = ["dog.jpg", "cat.jpg", "fruits.jpg"]
+YOLO_SAMPLES = ["street_bus.jpg", "beach_kites.jpg"]
+RAG_SAMPLE = "shop_faq.md"
+
+
+class SampleFile:
+    """업로드 파일처럼 쓸 수 있는 샘플 (name, type, getvalue)
+    ใช้แทนไฟล์ที่อัปโหลดได้เหมือนกัน"""
+
+    def __init__(self, name: str):
+        p = SAMPLES / name
+        self.name = name
+        self.type = MIME.get(p.suffix.lower(), "text/markdown")
+        self._data = p.read_bytes()
+
+    def getvalue(self) -> bytes:
+        return self._data
+
+
+def _pick_sample(key: str, name: str):
+    st.session_state[f"{key}_sample"] = name
+    st.session_state[f"{key}_upk"] = st.session_state.get(f"{key}_upk", 0) + 1   # 업로더 비우기
+
+
+def image_input(key: str, samples: list):
+    """업로드 칸 + 샘플 썸네일 버튼. 업로드 파일이 있으면 우선 사용.
+    ช่องอัปโหลด + ปุ่มรูปตัวอย่าง (ถ้ามีไฟล์อัปโหลดจะใช้ไฟล์นั้นก่อน)"""
+    up = st.file_uploader(t("upload_image"), type=["jpg", "jpeg", "png", "webp"],
+                          key=f"{key}_up{st.session_state.get(f'{key}_upk', 0)}",
+                          label_visibility="collapsed")
+    if up:
+        st.session_state.pop(f"{key}_sample", None)
+    st.markdown(f'<div class="muted">{t("or_sample")}</div>', unsafe_allow_html=True)
+    cols = st.columns(len(samples))
+    for col, name in zip(cols, samples):
+        with col:
+            st.image(str(SAMPLES / name))
+            st.button(t("s_" + Path(name).stem), key=f"smp_{key}_{Path(name).stem}",
+                      on_click=_pick_sample, args=(key, name))
+    if up:
+        return up
+    name = st.session_state.get(f"{key}_sample")
+    if name:
+        st.caption(f'✅ {t("using_sample")}: {name}')
+        return SampleFile(name)
     return None
 
 
@@ -702,10 +771,9 @@ def page_cnn():
     left, right = st.columns(2, gap="large")
     with left:
         sec(t("upload_image"))
-        up = st.file_uploader(t("upload_image"), type=["jpg", "jpeg", "png", "webp"],
-                              key="cnn_up", label_visibility="collapsed")
+        up = image_input("cnn", CNN_SAMPLES)
         if up:
-            st.image(up, width=320)
+            st.image(up.getvalue(), width=320)
             if st.button(t("classify"), key="btn_cnn", type="primary"):
                 with st.spinner(t("analyzing")):
                     res = call("POST", "/api/cnn/classify", base=CV_API, timeout=60,
@@ -738,8 +806,7 @@ def page_yolo():
     left, right = st.columns(2, gap="large")
     with left:
         sec(t("upload_image"))
-        yup = st.file_uploader(t("upload_image"), type=["jpg", "jpeg", "png", "webp"],
-                               key="yolo_up", label_visibility="collapsed")
+        yup = image_input("yolo", YOLO_SAMPLES)
         conf = st.slider(t("conf"), 0.05, 0.95, 0.25, 0.05, key="yolo_conf")
         if yup:
             if st.button(t("detect"), key="btn_yolo", type="primary"):
@@ -755,7 +822,7 @@ def page_yolo():
         if res:
             st.image(base64.b64decode(res["image_base64"]))
         elif yup:
-            st.image(yup, caption=t("original"))
+            st.image(yup.getvalue(), caption=t("original"))
         else:
             st.markdown(f'<div class="ml-card" style="background:#D9D9D9">'
                         f'{svg(ICONS["yolo"], 64, "#6B6B78")}</div>', unsafe_allow_html=True)
@@ -791,6 +858,13 @@ def page_rag():
     with c2:
         st.write("")
         do_upload = st.button(t("upload"), key="btn_rag_upload", type="primary", disabled=not rup)
+    # 샘플 문서 / เอกสารตัวอย่าง
+    s1, s2 = st.columns([3, 2])
+    use_sample = s1.button(t("sample_doc"), key="smp_rag_doc")
+    s2.download_button(t("download_sample"), (SAMPLES / RAG_SAMPLE).read_bytes(),
+                       file_name=RAG_SAMPLE, mime="text/markdown", key="smp_rag_dl")
+    if use_sample:
+        rup, do_upload = SampleFile(RAG_SAMPLE), True
     if rup and do_upload:
         with st.spinner(t("embedding")):
             res = call("POST", "/api/rag/upload", timeout=180,
@@ -810,6 +884,10 @@ def page_rag():
                 st.info(t("no_docs"))
 
     sec(t("ask_question"))
+    st.markdown(f'<div class="muted">{t("sample_qs")}</div>', unsafe_allow_html=True)
+    for col, qk in zip(st.columns(3), ("sq1", "sq2", "sq3")):
+        col.button(t(qk), key=f"smp_q_{qk}", on_click=st.session_state.__setitem__,
+                   args=("rag_q", t(qk)))
     q1, q2 = st.columns([5, 1])
     q = q1.text_input(t("ask_question"), key="rag_q", placeholder=t("q_placeholder"),
                       label_visibility="collapsed")
