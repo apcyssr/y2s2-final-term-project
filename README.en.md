@@ -43,7 +43,7 @@ An integrated AI & data analytics web app built with FastAPI (backend) + Streaml
 - **⚖️ Compare 4 models**: runs all 4 models on the same image and shows results and timing in one table
 - **✨ AI recommendation**: Gemini looks at the image and the **actual outputs** of all 4 models and picks the most accurate one. Without Gemini, the models **vote** (the result most other models agree with)
 - **🔥 Grad-CAM (CNN)**: heatmap of where the model looked
-- **📊 SHAP (Titanic)**: which features pushed toward survived/died (XGBoost built-in TreeSHAP; the sum matches the predicted probability)
+- **📊 SHAP (Titanic · MovieLens)**: which features pushed toward survived/died (or liked/not liked) (XGBoost built-in TreeSHAP; the sum matches the predicted probability)
 - **Evidence shown**: CNN ImageNet Top-5, YOLO per-object confidence and coordinates — help text changes to match the model used
 
 ### 1-3. Users · Admin
@@ -198,10 +198,13 @@ In 5-Fold CV, **XGBoost (Tuned)** was best (FN+FP 27.6, FPR 0.1111, Recall 0.774
 ![Titanic SHAP](docs/screenshots/v3_04_titanic_shap.png)
 
 ### 5-3. ML — MovieLens
-Predicts rating ≥ 4 (likes). After comparing 6 models, **XGBoost** was selected; test **accuracy 0.6345, Recall 0.7833, Precision 0.6531, F1 0.7123**. Example (male, under 18, other, Comedy, 1995) → **likes 58.2%**.
+Predicts rating ≥ 4 (likes). After comparing 6 models, **XGBoost** was selected; test **accuracy 0.6345, Recall 0.7833, Precision 0.6531, F1 0.7123**. Example (male, under 18, other, Comedy, 1995) → **likes 58.2%**. In SHAP, age group Under 18 (+0.40) pushed toward "liked", while release year 1995 (−0.24) and Comedy (−0.17) pushed the other way.
+
+Both ML pages now put **input → prediction → SHAP** at the top, with the model comparison, test results (and EDA) folded below.
 
 ![MovieLens model comparison](docs/screenshots/v2_08_movielens_metrics.png)
 ![MovieLens prediction](docs/screenshots/v2_09_movielens_predict.png)
+![MovieLens SHAP](docs/screenshots/v3_13_movielens_shap.png)
 
 ### 5-4. CNN
 Siamese cat photo → **cat 100.0%** (ImageNet Top-1: Siamese cat). The latest screen adds the sample slider, model choice, ✨ AI recommendation, 🔥 Grad-CAM and ⚖️ compare 4 models.

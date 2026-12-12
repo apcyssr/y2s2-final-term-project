@@ -855,6 +855,10 @@ TEXT = {
     "shap_help": ["Red pushes toward 'survived', blue toward 'not survived' (XGBoost TreeSHAP, log-odds).",
                   "빨강은 '생존' 쪽, 파랑은 '사망' 쪽으로 미는 정도예요 (XGBoost TreeSHAP, log-odds).",
                   "สีแดงดันไปทาง 'รอด' สีน้ำเงินดันไปทาง 'ไม่รอด' (XGBoost TreeSHAP, log-odds)"],
+    "shap_help_mv": ["Red pushes toward 'liked' (rating ≥ 4), blue toward 'not liked' (XGBoost TreeSHAP, log-odds).",
+                     "빨강은 '좋아함'(평점 4 이상) 쪽, 파랑은 '안 좋아함' 쪽으로 미는 정도예요 (XGBoost TreeSHAP, log-odds).",
+                     "สีแดงดันไปทาง 'ชอบ' (คะแนน ≥ 4) สีน้ำเงินดันไปทาง 'ไม่ชอบ' (XGBoost TreeSHAP, log-odds)"],
+    "model_details": ["📈 Model comparison & test results", "📈 모델 비교 · 테스트 결과", "📈 เทียบโมเดลและผลบนชุดทดสอบ"],
     "compare_all": ["⚖️ Compare all 4 models", "⚖️ 4개 모델 모두 비교", "⚖️ เทียบทั้ง 4 โมเดล"],
     "comparing": ["Running", "실행 중", "กำลังรัน"],
     "compare_title": ["⚖️ Model comparison (same image)", "⚖️ 모델 비교 (같은 사진)", "⚖️ เทียบโมเดล (รูปเดียวกัน)"],
@@ -1788,24 +1792,28 @@ def page_ml():
 
 
 def metrics_block(m: dict, key: str):
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown(f'<div class="label">{t("model_cmp")}</div>', unsafe_allow_html=True)
-        with st.container(key=f"card_{key}_cv"):
-            html_table(m["cv_comparison"], best_col="F1-Score")
-    with c2:
-        st.markdown(f'<div class="label">{t("test_results")}</div>', unsafe_allow_html=True)
-        with st.container(key=f"card_{key}_test"):
-            html_table(m["test_result"])
+    # 접기 안에서는 좁아서 위아래로 배치 / ในส่วนที่พับไว้พื้นที่แคบ จึงเรียงบนลงล่าง
+    st.markdown(f'<div class="label">{t("model_cmp")}</div>', unsafe_allow_html=True)
+    with st.container(key=f"card_{key}_cv"):
+        html_table(m["cv_comparison"], best_col="F1-Score")
+    st.markdown(f'<div class="label">{t("test_results")}</div>', unsafe_allow_html=True)
+    with st.container(key=f"card_{key}_test"):
+        html_table(m["test_result"])
+
+
+def ml_header(title: str, model_name: str):
+    top_bar(back=("ml", "ML"))
+    st.markdown(f'<div class="big-title">{title}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div style="text-align:center;margin:-1rem 0 .4rem">{tags(META["ml"][1], META["ml"][0])}</div>',
+                unsafe_allow_html=True)
+    if model_name:
+        st.markdown(f'<div class="muted" style="text-align:center;margin-bottom:1.2rem">{t("selected_model")}: '
+                    f'<b>{html.escape(model_name)}</b></div>', unsafe_allow_html=True)
 
 
 def page_titanic():
-    top_bar(back=("ml", "ML"))
-    st.markdown('<div class="big-title">Titanic</div>', unsafe_allow_html=True)
-    st.markdown(f'<div style="text-align:center;margin:-1rem 0 1.5rem">{tags(META["ml"][1], META["ml"][0])}</div>', unsafe_allow_html=True)
-    m = call("GET", "/api/ml/metrics")
-    if m:
-        metrics_block(m, "ti")
+    ml_header("Titanic", "XGBoost (Tuned)")
+    # ① 입력 → ② 결과 + SHAP → ③ 모델 비교 (접기) / กรอก → ผล + SHAP → เทียบโมเดล (พับไว้)
     sec(t("prediction"), center=True)
     c1, c2, c3 = st.columns(3)
     pclass = c1.selectbox("Pclass", [1, 2, 3], index=2)
@@ -1818,21 +1826,28 @@ def page_titanic():
     c7, c8, _ = st.columns(3)
     embarked = c7.selectbox("Embarked", ["S", "C", "Q"])
     title_ = c8.selectbox("Title", ["Mr", "Miss", "Mrs", "Master", "Rare"])
+    inp = {"pclass": pclass, "sex": sex, "age": age, "sibsp": sibsp,
+           "parch": parch, "fare": fare, "embarked": embarked, "title": title_}
     if centered_button(t("predict"), "ti_predict"):
-        res = call("POST", "/api/ml/predict", json={
-            "pclass": pclass, "sex": sex, "age": age, "sibsp": sibsp,
-            "parch": parch, "fare": fare, "embarked": embarked, "title": title_})
+        res = call("POST", "/api/ml/predict", json=inp)
+        st.session_state.ti_res = (inp, res) if res else None
         if res:
             record("titanic", f'{"survived" if res["survived"] else "not survived"} · '
                               f'{res["probability"] * 100:.1f}%', "XGBoost (Tuned)",
                    f"Pclass {pclass}, {sex}, age {age:g}, SibSp {sibsp}, Parch {parch}, "
                    f"fare {fare:g}, {embarked}, {title_}")
-            result_card("ti_res", t("pred_result"),
-                        t("survived") if res["survived"] else t("not_survived"),
-                        prob_text(res["probability"]))
-            if res.get("shap"):
-                shap_block(res["shap"])
-
+    saved = st.session_state.get("ti_res")
+    if saved and saved[0] == inp:          # 입력이 바뀌면 이전 결과 숨김 / เปลี่ยนค่าแล้วซ่อนผลเก่า
+        res = saved[1]
+        result_card("ti_res", t("pred_result"),
+                    t("survived") if res["survived"] else t("not_survived"),
+                    prob_text(res["probability"]))
+        if res.get("shap"):
+            shap_block(res["shap"], "titanic")
+    with st.expander(t("model_details")):
+        m = call("GET", "/api/ml/metrics")
+        if m:
+            metrics_block(m, "ti")
 
 AGES = {1: "Under 18", 18: "18-24", 25: "25-34", 35: "35-44",
         45: "45-49", 50: "50-55", 56: "56+"}
@@ -1848,14 +1863,40 @@ GENRE_LIST = ["Action", "Adventure", "Animation", "Children's", "Comedy", "Crime
 
 
 def page_movielens():
-    top_bar(back=("ml", "ML"))
-    st.markdown('<div class="big-title">MovieLens</div>', unsafe_allow_html=True)
-    st.markdown(f'<div style="text-align:center;margin:-1rem 0 1.5rem">{tags(META["ml"][1], META["ml"][0])}</div>', unsafe_allow_html=True)
     mm = call("GET", "/api/ml/movielens/metrics")
-    if mm:
-        st.markdown(f'<div class="muted" style="text-align:center">{t("selected_model")}: '
-                    f'<b>{html.escape(str(mm["model_name"]))}</b></div>', unsafe_allow_html=True)
-        metrics_block(mm, "mv")
+    mname = str((mm or {}).get("model_name", ""))
+    ml_header("MovieLens", mname)
+    sec(t("prediction"), center=True)
+    m1, m2, m3 = st.columns(3)
+    mv_gender = m1.selectbox(t("gender"), ["M", "F"], key="mv_gender")
+    mv_age = m2.selectbox(t("age_group"), list(AGES), format_func=AGES.get, key="mv_age")
+    mv_occ = m3.selectbox(t("occupation"), list(OCCS), format_func=OCCS.get, key="mv_occ")
+    g1, g2 = st.columns([2, 1])
+    mv_genres = g1.multiselect(t("genre"), GENRE_LIST, default=["Comedy"], key="mv_genres")
+    mv_year = g2.number_input(t("year"), 1900, 2030, 1995, key="mv_year")
+    inp = {"gender": mv_gender, "age": mv_age, "occupation": mv_occ,
+           "genres": mv_genres, "year": mv_year}
+    if centered_button(t("predict"), "mv_predict"):
+        if not mv_genres:
+            st.warning(t("genre_warn"))
+        else:
+            res = call("POST", "/api/ml/movielens/predict", json=inp)
+            st.session_state.mv_res = (inp, res) if res else None
+            if res:
+                record("movielens", f'{"liked" if res["liked"] else "not liked"} · '
+                                    f'{res["probability"] * 100:.1f}%', mname,
+                       f"{mv_gender}, age {AGES[mv_age]}, {OCCS[mv_occ]}, {'/'.join(mv_genres)}, {mv_year}")
+    saved = st.session_state.get("mv_res")
+    if saved and saved[0] == inp:
+        res = saved[1]
+        result_card("mv_res", t("pred_result"),
+                    t("liked") if res["liked"] else t("not_liked"),
+                    prob_text(res["probability"]))
+        if res.get("shap"):
+            shap_block(res["shap"], "movielens")
+    with st.expander(t("model_details")):
+        if mm:
+            metrics_block(mm, "mv")
     with st.expander("📊 EDA"):
         figs = st.columns(2)
         for i, fig in enumerate(["rating_dist", "liked_by_gender", "liked_by_age", "genre_mean"]):
@@ -1865,30 +1906,6 @@ def page_movielens():
                 figs[i % 2].image(r.content, caption=fig)
             except Exception:
                 figs[i % 2].warning(f"{t('fig_fail')}: {fig}")
-
-    sec(t("prediction"), center=True)
-    m1, m2, m3 = st.columns(3)
-    mv_gender = m1.selectbox(t("gender"), ["M", "F"], key="mv_gender")
-    mv_age = m2.selectbox(t("age_group"), list(AGES), format_func=AGES.get, key="mv_age")
-    mv_occ = m3.selectbox(t("occupation"), list(OCCS), format_func=OCCS.get, key="mv_occ")
-    g1, g2 = st.columns([2, 1])
-    mv_genres = g1.multiselect(t("genre"), GENRE_LIST, default=["Comedy"], key="mv_genres")
-    mv_year = g2.number_input(t("year"), 1900, 2030, 1995, key="mv_year")
-    if centered_button(t("predict"), "mv_predict"):
-        if not mv_genres:
-            st.warning(t("genre_warn"))
-        else:
-            res = call("POST", "/api/ml/movielens/predict", json={
-                "gender": mv_gender, "age": mv_age, "occupation": mv_occ,
-                "genres": mv_genres, "year": mv_year})
-            if res:
-                record("movielens", f'{"liked" if res["liked"] else "not liked"} · '
-                                    f'{res["probability"] * 100:.1f}%', str((mm or {}).get("model_name", "")),
-                       f"{mv_gender}, age {AGES[mv_age]}, {OCCS[mv_occ]}, {'/'.join(mv_genres)}, {mv_year}")
-                result_card("mv_res", t("pred_result"),
-                            t("liked") if res["liked"] else t("not_liked"),
-                            prob_text(res["probability"]))
-
 
 def page_cnn():
     top_bar()
@@ -2377,24 +2394,33 @@ def page_history():
                        unsafe_allow_html=True)
 
 
-def shap_block(sh: dict):
-    """SHAP 막대 (빨강 = 생존 쪽, 파랑 = 사망 쪽) / แท่ง SHAP (แดง = ไปทางรอด, น้ำเงิน = ไปทางไม่รอด)"""
-    names = {"pclass": "Pclass", "sex": "Sex", "age": "Age", "sibsp": "SibSp", "parch": "Parch",
-             "fare": "Fare", "embarked": "Embarked", "title": "Title"}
+def shap_block(sh: dict, kind: str = "titanic"):
+    """SHAP 막대 (빨강 = 생존/좋아함 쪽, 파랑 = 반대) / แท่ง SHAP (แดง = รอด/ชอบ, น้ำเงิน = ตรงข้าม)"""
+    if kind == "movielens":
+        names = {"gender": t("gender"), "age": t("age_group"), "occupation": t("occupation"),
+                 "genres": t("genre"), "year": t("year")}
+        fmt = {"age": lambda v: AGES.get(int(v), v), "occupation": lambda v: OCCS.get(int(v), v)}
+        help_key = "shap_help_mv"
+    else:
+        names = {"pclass": "Pclass", "sex": "Sex", "age": "Age", "sibsp": "SibSp", "parch": "Parch",
+                 "fare": "Fare", "embarked": "Embarked", "title": "Title"}
+        fmt, help_key = {}, "shap_help"
     top = max([abs(i["shap"]) for i in sh["items"]] + [1e-6])
     rows = ""
     for i in sh["items"]:
         w = abs(i["shap"]) / top * 50
         pos = i["shap"] >= 0
+        val = str(fmt.get(i["feature"], lambda v: v)(i["value"]))
         bar = (f'<div class="sh-bar" style="left:50%;width:{w:.1f}%;background:#E5484D"></div>' if pos else
                f'<div class="sh-bar" style="left:{50 - w:.1f}%;width:{w:.1f}%;background:#0088FF"></div>')
-        rows += (f'<div class="sh-row"><div class="sh-lab">{names.get(i["feature"], i["feature"])} = '
-                 f'<b>{html.escape(i["value"])}</b></div><div class="sh-track"><div class="sh-mid"></div>'
+        rows += (f'<div class="sh-row"><div class="sh-lab">{html.escape(names.get(i["feature"], i["feature"]))} = '
+                 f'<b>{html.escape(val)}</b></div><div class="sh-track"><div class="sh-mid"></div>'
                  f'{bar}</div><div class="sh-val">{i["shap"]:+.2f}</div></div>')
-    with st.container(key="card_shap"):
+    with st.container(key=f"card_shap_{kind}"):
         st.markdown(f'<div style="font-weight:800;font-size:1.15rem">{t("shap_title")}</div>'
-                    f'<div class="muted" style="margin-bottom:.6rem">{t("shap_help")}</div>{rows}',
+                    f'<div class="muted" style="margin-bottom:.6rem">{t(help_key)}</div>{rows}',
                     unsafe_allow_html=True)
+
 
 
 def run_all_models(task: str, up, conf: float = 0.25, progress: bool = True) -> list:

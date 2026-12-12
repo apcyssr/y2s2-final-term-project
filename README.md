@@ -43,7 +43,7 @@ FastAPI(backend) + Streamlit(frontend) 기반 AI·데이터 분석 통합 웹앱
 - **⚖️ 4개 모델 비교**: 같은 사진으로 4개 모델을 모두 실행해 결과·시간을 표로 비교
 - **✨ AI 추천**: 4개 모델을 **실제로 실행한 결과**와 사진을 Gemini가 비교해 가장 정확한 모델을 고름. Gemini를 쓸 수 없으면 모델끼리 **투표**(다른 모델과 가장 많이 일치하는 결과)
 - **🔥 Grad-CAM (CNN)**: 모델이 사진의 어디를 보고 판단했는지 히트맵
-- **📊 SHAP (Titanic)**: 어떤 변수가 생존/사망 쪽으로 밀었는지 (XGBoost 내장 TreeSHAP, 합이 예측 확률과 일치)
+- **📊 SHAP (Titanic · MovieLens)**: 어떤 변수가 생존/사망(또는 좋아함/안 좋아함) 쪽으로 밀었는지 (XGBoost 내장 TreeSHAP, 합이 예측 확률과 일치)
 - **판단 근거 표시**: CNN ImageNet Top-5, YOLO 객체별 신뢰도·좌표 — 설명 문구도 그 회차에 쓴 모델 이름으로 바뀜
 
 ### 1-3. 사용자 · 관리자
@@ -198,10 +198,13 @@ cloudflared tunnel --url http://127.0.0.1:8502
 ![Titanic SHAP](docs/screenshots/v3_04_titanic_shap.png)
 
 ### 5-3. ML — MovieLens
-평점 4 이상(좋아함) 예측. 6개 모델 비교 후 **XGBoost** 선정, test **정확도 0.6345, Recall 0.7833, Precision 0.6531, F1 0.7123**. 예시(남성, Under 18, other, Comedy, 1995) → **좋아함 58.2%**.
+평점 4 이상(좋아함) 예측. 6개 모델 비교 후 **XGBoost** 선정, test **정확도 0.6345, Recall 0.7833, Precision 0.6531, F1 0.7123**. 예시(남성, Under 18, other, Comedy, 1995) → **좋아함 58.2%**. SHAP에서 연령대 Under 18(+0.40)이 좋아함 쪽, 개봉연도 1995(−0.24)와 Comedy(−0.17)가 반대쪽으로 작용했습니다.
+
+ML 두 페이지 모두 **입력 → 예측 결과 → SHAP** 순서로 위에 두고, 모델 비교표·테스트 결과(와 EDA)는 아래에 접어 두었습니다.
 
 ![MovieLens 모델 비교](docs/screenshots/v2_08_movielens_metrics.png)
 ![MovieLens 예측](docs/screenshots/v2_09_movielens_predict.png)
+![MovieLens SHAP](docs/screenshots/v3_13_movielens_shap.png)
 
 ### 5-4. CNN
 샴 고양이 사진 → **고양이 100.0%** (ImageNet Top-1: 샴 고양이). 최신 화면에는 샘플 슬라이드, 모델 선택, ✨ AI 추천, 🔥 Grad-CAM, ⚖️ 4개 모델 비교가 추가되었습니다.
