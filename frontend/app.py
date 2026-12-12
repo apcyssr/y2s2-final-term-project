@@ -25,10 +25,45 @@ def _port_open(port: int) -> bool:
         return sk.connect_ex(("127.0.0.1", port)) == 0
 
 
+def _code_version() -> str:
+    """backend/*.py 내용의 해시 (백엔드의 /api/health 와 같은 방식)
+    แฮชของโค้ด backend (คำนวณแบบเดียวกับ /api/health ของ backend)"""
+    import hashlib
+    h = hashlib.sha1()
+    for f in sorted((ROOT / "backend").rglob("*.py")):
+        if "__pycache__" not in f.parts:
+            h.update(f.read_bytes())
+    return h.hexdigest()[:12]
+
+
+def _health(port: int):
+    """실제로 응답하는지 확인 (포트만 열린 '좀비' 서버 걸러냄) / เช็กว่าตอบได้จริง"""
+    try:
+        return requests.get(f"http://127.0.0.1:{port}/api/health", timeout=3).json().get("version")
+    except Exception:
+        return None
+
+
+def _kill_backend(module: str):
+    """예전 코드로 떠 있는 백엔드(자식 프로세스 포함) 종료 / ปิด backend เก่า (รวม process ลูก)"""
+    try:
+        import psutil
+    except ImportError:
+        return
+    for p in psutil.process_iter(["pid", "cmdline"]):
+        try:
+            if p.pid != os.getpid() and module in " ".join(p.info["cmdline"] or []):
+                for c in p.children(recursive=True):
+                    c.kill()
+                p.kill()
+        except Exception:
+            pass
+
+
 @st.cache_resource
 def _launch_backends():
-    """배포 환경용: 백엔드가 안 떠 있으면 같은 컨테이너에서 직접 실행.
-    (이미 uvicorn을 따로 켜 둔 로컬 환경에서는 건너뜀 / ถ้าเปิดไว้แล้วจะข้าม)"""
+    """배포 환경용: 백엔드가 없거나, 응답이 없거나, 코드가 바뀌었으면(git push) 새로 실행.
+    ถ้าไม่มี backend, ไม่ตอบ, หรือโค้ดเปลี่ยน (git push) → เปิดใหม่ในคอนเทนเนอร์เดียวกัน"""
     env = os.environ.copy()
     try:                                    # Streamlit Cloud Secrets → 환경변수
         for k, v in st.secrets.items():
@@ -36,15 +71,20 @@ def _launch_backends():
                 env.setdefault(k, v)
     except Exception:
         pass
+    want = _code_version()
     procs = []
     for module, port in BACKENDS:
-        if not _port_open(port):
-            procs.append(subprocess.Popen(
-                # --reload: backend/*.py 가 바뀌면(git push) 서버가 자동 재시작
-                # --reload: ถ้าไฟล์ backend/*.py เปลี่ยน (git push) เซิร์ฟเวอร์จะรีสตาร์ทเอง
-                [sys.executable, "-m", "uvicorn", module, "--port", str(port),
-                 "--reload", "--reload-dir", "backend"],
-                cwd=ROOT, env=env))
+        if _port_open(port) and _health(port) == want:
+            continue                        # 최신 코드로 잘 돌고 있음 / ทำงานปกติด้วยโค้ดล่าสุด
+        if _port_open(port):
+            _kill_backend(module)
+            for _ in range(20):             # 포트가 풀릴 때까지 / รอให้พอร์ตว่าง
+                if not _port_open(port):
+                    break
+                time.sleep(0.5)
+        procs.append(subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", module, "--port", str(port)],
+            cwd=ROOT, env=env))
     return procs
 
 
@@ -52,7 +92,7 @@ def _wait_backends(timeout: int = 240) -> bool:
     _launch_backends()
     end = time.time() + timeout
     while time.time() < end:
-        if all(_port_open(port) for _, port in BACKENDS):
+        if all(_health(port) for _, port in BACKENDS):
             return True
         time.sleep(1)
     return False

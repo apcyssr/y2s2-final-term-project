@@ -9,6 +9,15 @@ from .schemas import CommentIn
 from .agent import generate_reply
 
 app = FastAPI()
+
+
+from .version import VERSION
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "version": VERSION}
+
 auth.init_db()
 app.include_router(auth.router)
 
