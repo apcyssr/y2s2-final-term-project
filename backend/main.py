@@ -20,6 +20,9 @@ def health():
 
 auth.init_db()
 app.include_router(auth.router)
+from .support import router as support_router, init_tables as init_support
+init_support()
+app.include_router(support_router)
 
 from .ml.router import router as ml_router
 app.include_router(ml_router)

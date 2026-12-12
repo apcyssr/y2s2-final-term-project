@@ -261,12 +261,13 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 [class*="st-key-logo_home"] button {{ background: transparent !important; border: none !important;
     padding: 0 !important; box-shadow: none !important; min-height: 0; }}
 [class*="st-key-logo_home"] button p {{ font-size: 2.1rem !important; font-weight: 900 !important;
-    font-style: italic; letter-spacing: -.5px; color: var(--text); white-space: nowrap; }}
+    font-style: normal; letter-spacing: -.5px; color: var(--text); white-space: nowrap; }}
 [class*="st-key-logo_home"] button:hover p {{ color: {BLUE}; }}
 [class*="st-key-hnavbar"] {{ flex-direction: row !important; flex-wrap: wrap; align-items: center;
     gap: .2rem 1.9rem !important; padding: .5rem 0 .3rem; margin-top: .2rem; }}
 [class*="st-key-hnavbar"] > div {{ flex: 0 0 auto !important; width: auto !important; }}
-[class*="st-key-hnavbar"] > [class*="st-key-hnav_admin"] {{ margin-left: auto; }}
+[class*="st-key-hnavbar"] > [class*="st-key-hnav_admin"],
+[class*="st-key-hnavbar"] > [class*="st-key-hnav_support"] {{ margin-left: auto; }}
 [class*="st-key-hnav_"] button {{ background: transparent !important; border: none !important;
     border-radius: 0 !important; padding: .25rem 0 !important; min-height: 0; box-shadow: none !important;
     border-bottom: 3px solid transparent !important; }}
@@ -678,6 +679,42 @@ TEXT = {
                    "ติดต่อแอดมินเพื่อรีเซ็ตรหัสผ่าน แอดมินตั้งรหัสใหม่ให้ได้จากหน้าแอดมิน"],
     "have_account": ["Already have an account? Log in", "이미 계정이 있나요? 로그인", "มีบัญชีแล้ว? เข้าสู่ระบบ"],
     "reset_pw": ["🔑 New password", "🔑 새 비밀번호", "🔑 ตั้งรหัสใหม่"],
+    # contact admin (support chat)
+    "contact_admin": ["💬 Contact admin", "💬 관리자 문의", "💬 ติดต่อแอดมิน"],
+    "support_sub": ["Chat with the admin about your account, bugs or anything else",
+                    "계정·오류 등 무엇이든 관리자와 채팅으로 문의하세요",
+                    "คุยกับแอดมินเรื่องบัญชี ปัญหา หรือเรื่องอื่น ๆ"],
+    "topic": ["Topic", "주제", "หัวข้อ"],
+    "tp_password": ["Password", "비밀번호", "รหัสผ่าน"],
+    "tp_account": ["Account", "계정", "บัญชี"],
+    "tp_bug": ["Bug report", "오류 신고", "แจ้งปัญหา"],
+    "tp_other": ["Other", "기타", "อื่น ๆ"],
+    "write_msg": ["Write a message to the admin...", "관리자에게 보낼 메시지...", "พิมพ์ข้อความถึงแอดมิน..."],
+    "pw_req": ["Hello, I forgot my password. Could you reset it for me?",
+               "안녕하세요, 비밀번호를 잊어버렸어요. 재설정 부탁드립니다.",
+               "สวัสดีค่ะ ลืมรหัสผ่าน รบกวนช่วยรีเซ็ตให้หน่อยค่ะ"],
+    "send_admin": ["Send to admin", "관리자에게 보내기", "ส่งถึงแอดมิน"],
+    "ticket_sent": ["Sent! Keep this code to check the reply:", "전송됨! 답변 확인용 코드를 저장하세요:",
+                    "ส่งแล้ว! จดรหัสนี้ไว้เพื่อดูคำตอบ:"],
+    "check_reply": ["Check a reply with your code", "코드로 답변 확인", "ดูคำตอบด้วยรหัส"],
+    "code": ["Code", "코드", "รหัส"],
+    "check": ["Check", "확인", "ตรวจ"],
+    "no_reply_yet": ["No reply yet. Please check again later.", "아직 답변이 없어요. 나중에 다시 확인하세요.",
+                     "ยังไม่มีคำตอบ ลองเช็กใหม่ภายหลัง"],
+    "st_open": ["Waiting", "답변 대기", "รอตอบ"],
+    "st_answered": ["Answered", "답변 완료", "ตอบแล้ว"],
+    "st_resolved": ["Resolved", "해결됨", "เสร็จสิ้น"],
+    "past_chats": ["Past conversations", "지난 문의", "การสนทนาก่อนหน้า"],
+    "new_chat_hint": ["Choose a topic and send your first message.", "주제를 고르고 첫 메시지를 보내세요.",
+                      "เลือกหัวข้อแล้วส่งข้อความแรก"],
+    "inbox": ["💬 Inbox", "💬 문의함", "💬 กล่องข้อความ"],
+    "inbox_empty": ["No messages", "문의가 없습니다", "ยังไม่มีข้อความ"],
+    "reply": ["Reply", "답장", "ตอบกลับ"],
+    "mark_resolved": ["✅ Mark resolved", "✅ 해결 처리", "✅ ปิดเรื่อง"],
+    "reopen": ["↩ Reopen", "↩ 다시 열기", "↩ เปิดใหม่"],
+    "pw_hint_admin": ["Tip: reset this user's password with 🔑 in the Users table, then reply with the new one.",
+                      "팁: 사용자 표의 🔑로 비밀번호를 바꾼 뒤 새 비밀번호를 답장하세요.",
+                      "เคล็ดลับ: ตั้งรหัสใหม่ด้วย 🔑 ในตารางผู้ใช้ แล้วตอบกลับพร้อมรหัสใหม่"],
     "pw_changed": ["Password changed", "비밀번호를 바꿨습니다", "เปลี่ยนรหัสผ่านแล้ว"],
     # theme
     "theme": ["Color theme", "색상 테마", "ธีมสี"],
@@ -788,7 +825,7 @@ def call(method, path, timeout=10, base=None, quiet=False, **kw):
 # ---------------------------------------------------------------------------
 # Navigation — URL ?page=...&lang=... 로 유지
 # ---------------------------------------------------------------------------
-PAGES = ["home", "auto_reply", "ml", "ml_titanic", "ml_movielens", "cnn", "yolo", "rag", "admin"]
+PAGES = ["home", "auto_reply", "ml", "ml_titanic", "ml_movielens", "cnn", "yolo", "rag", "admin", "support"]
 
 if "page" not in st.session_state:
     qp = st.query_params.get("page", "home")
@@ -1220,6 +1257,8 @@ def user_menu():
                     unsafe_allow_html=True)
         if is_admin():
             st.button(t("admin_page"), key="menu_admin", on_click=go, args=("admin",))
+        else:
+            st.button(t("contact_admin"), key="menu_support", on_click=go, args=("support",))
         st.button(t("logout"), key="menu_logout", on_click=logout)
 
 
@@ -1244,8 +1283,13 @@ def site_header(show_nav: bool = True):
             label = t("n_" + k) if "n_" + k in TEXT else t("m_" + k)
             st.button(label, key=f"hnav_{k}{'_on' if section == k else ''}", on_click=go, args=(k,))
         if is_admin():
-            st.button(t("admin_page"), key=f"hnav_admin{'_on' if section == 'admin' else ''}",
-                      on_click=go, args=("admin",))
+            n_open = sum(1 for x in (call("GET", "/api/admin/support", quiet=True) or [])
+                         if x["status"] == "open")
+            st.button(t("admin_page") + (f" · 💬 {n_open}" if n_open else ""),
+                      key=f"hnav_admin{'_on' if section == 'admin' else ''}", on_click=go, args=("admin",))
+        else:
+            st.button(t("contact_admin"), key=f"hnav_support{'_on' if section == 'support' else ''}",
+                      on_click=go, args=("support",))
     user = st.session_state.get("user") or {}
     st.markdown(f'<div class="info-strip"><span>{t("strip_1")}</span><span>{t("strip_2")}</span>'
                 f'<span>{t("strip_login")} <b>{html.escape(user.get("username", ""))}</b></span></div>',
@@ -1708,7 +1752,7 @@ def page_login():
             with b, st.container(key="authright"):
                 st.button(t("forgot"), key="authlink_forgot", on_click=_toggle_forgot)
             if st.session_state.get("show_forgot"):
-                st.info(t("forgot_msg"))
+                forgot_box()
         else:
             with st.form("register_form", border=False):
                 u = st.text_input(t("username"), key="su_user", placeholder=t("username"),
@@ -1725,6 +1769,115 @@ def page_login():
                     else:
                         _do_auth("register", u, p)
             st.button(t("have_account"), key="authlink_login", on_click=_auth_mode, args=("login",))
+
+
+# ---------------------------------------------------------------------------
+# 관리자 문의 (채팅) / ติดต่อแอดมิน (แชท)
+# ---------------------------------------------------------------------------
+TOPIC_KEYS = ["password", "account", "bug", "other"]
+STATUS_DOT = {"open": "🟠", "answered": "🔵", "resolved": "🟢"}
+
+
+def render_chat(ticket: dict):
+    for m in ticket["messages"]:
+        admin = m["sender"] == "admin"
+        with st.chat_message("assistant" if admin else "user", avatar="🛡️" if admin else "🧑"):
+            st.markdown(m["text"])
+            st.caption(f'{m["author"]} · {m["created_at"][:16].replace("T", " ")}')
+
+
+def status_label(status: str) -> str:
+    return f'{STATUS_DOT.get(status, "⚪")} {t("st_" + status)}'
+
+
+def forgot_box():
+    """로그인 전 문의 폼 + 코드로 답변 확인 / ฟอร์มติดต่อก่อนล็อกอิน + ดูคำตอบด้วยรหัส"""
+    st.info(t("forgot_msg"))
+    with st.form("forgot_form", border=False, clear_on_submit=False):
+        u = st.text_input(t("username"), value=st.session_state.get("li_user", ""), key="fg_user",
+                          placeholder=t("username"), label_visibility="collapsed")
+        msg = st.text_area(t("write_msg"), value=t("pw_req"), key="fg_msg", height=90,
+                           label_visibility="collapsed")
+        if st.form_submit_button(t("send_admin")):
+            res = call("POST", "/api/support/tickets",
+                       json={"username": u, "topic": "password", "message": msg})
+            if res:
+                st.session_state.fg_code = res["code"]
+    if st.session_state.get("fg_code"):
+        st.success(f'{t("ticket_sent")} **{st.session_state.fg_code}**')
+    with st.expander(t("check_reply")):
+        a, b = st.columns([3, 1], vertical_alignment="bottom")
+        code = a.text_input(t("code"), value=st.session_state.get("fg_code", ""), key="fg_check")
+        if b.button(t("check"), key="authlink_check") and code.strip():
+            tk = call("GET", f"/api/support/tickets/{code.strip().upper()}")
+            if tk:
+                st.markdown(status_label(tk["status"]))
+                render_chat(tk)
+                if not any(m["sender"] == "admin" for m in tk["messages"]):
+                    st.caption(t("no_reply_yet"))
+
+
+def page_support():
+    """로그인 사용자의 관리자 채팅 / แชทกับแอดมินของผู้ใช้ที่ล็อกอิน"""
+    top_bar()
+    st.markdown(
+        f'<div class="ph"><div class="ph-icon" style="background:#4F6BED1F;font-size:2rem">💬</div><div>'
+        f'<div class="ph-title">{html.escape(t("contact_admin")[2:])}</div>'
+        f'<div class="ph-desc">{html.escape(t("support_sub"))}</div></div></div>', unsafe_allow_html=True)
+    tickets = call("GET", "/api/support/my") or []
+    active = next((x for x in tickets if x["status"] != "resolved"), None)
+    with st.container(key="card_support"):
+        if active:
+            st.markdown(f'**{t("tp_" + active["topic"])}** · {status_label(active["status"])} · '
+                        f'<span class="muted">{active["code"]}</span>', unsafe_allow_html=True)
+            render_chat(active)
+            text = st.chat_input(t("write_msg"), key="sup_input")
+            if text:
+                if call("POST", f'/api/support/tickets/{active["code"]}/messages', json={"text": text}):
+                    st.rerun()
+        else:
+            st.caption(t("new_chat_hint"))
+            topic = st.selectbox(t("topic"), TOPIC_KEYS, index=3, format_func=lambda k: t("tp_" + k),
+                                 key="sup_topic")
+            text = st.chat_input(t("write_msg"), key="sup_new")
+            if text:
+                if call("POST", "/api/support/tickets", json={"topic": topic, "message": text}):
+                    st.rerun()
+    past = [x for x in tickets if x["status"] == "resolved"]
+    if past:
+        with st.expander(f'{t("past_chats")} ({len(past)})'):
+            for tk in past:
+                st.markdown(f'**{t("tp_" + tk["topic"])}** · {status_label(tk["status"])} · '
+                            f'<span class="muted">{tk["code"]}</span>', unsafe_allow_html=True)
+                render_chat(tk)
+    if st.button(t("refresh"), key="sup_refresh"):
+        st.rerun()
+
+
+def admin_inbox():
+    """관리자 문의함 / กล่องข้อความของแอดมิน"""
+    tickets = call("GET", "/api/admin/support") or []
+    n_open = sum(1 for x in tickets if x["status"] == "open")
+    sec(f'{t("inbox")} ({n_open} / {len(tickets)})')
+    if not tickets:
+        st.info(t("inbox_empty"))
+        return
+    for tk in tickets:
+        title = (f'{STATUS_DOT.get(tk["status"], "⚪")} {tk["username"]} · {t("tp_" + tk["topic"])} · '
+                 f'{tk["code"]} · {tk["updated_at"][:16].replace("T", " ")}')
+        with st.expander(title, expanded=tk["status"] == "open"):
+            render_chat(tk)
+            if tk["topic"] == "password":
+                st.caption(t("pw_hint_admin"))
+            with st.form(f"rep_{tk['code']}", border=False, clear_on_submit=True):
+                txt = st.text_area(t("reply"), key=f"rep_txt_{tk['code']}", height=80)
+                if st.form_submit_button(t("reply")) and txt.strip():
+                    call("POST", f'/api/admin/support/{tk["code"]}/reply', json={"text": txt})
+                    st.rerun()
+            to = "open" if tk["status"] == "resolved" else "resolved"
+            if st.button(t("reopen") if to == "open" else t("mark_resolved"), key=f"st_{tk['code']}"):
+                call("PATCH", f'/api/admin/support/{tk["code"]}', json={"status": to})
+                st.rerun()
 
 
 def page_admin():
@@ -1778,6 +1931,9 @@ def page_admin():
                         call("DELETE", f"/api/admin/users/{u['id']}")
                         st.rerun()
 
+    # 문의함 / กล่องข้อความจากผู้ใช้
+    admin_inbox()
+
     # 자동 답장 설정 / ตั้งค่าตอบอัตโนมัติ
     settings_box()
 
@@ -1798,7 +1954,7 @@ def page_admin():
 ROUTES = {
     "home": page_home, "auto_reply": page_auto_reply, "ml": page_ml,
     "ml_titanic": page_titanic, "ml_movielens": page_movielens,
-    "cnn": page_cnn, "yolo": page_yolo, "rag": page_rag, "admin": page_admin,
+    "cnn": page_cnn, "yolo": page_yolo, "rag": page_rag, "admin": page_admin, "support": page_support,
 }
 if not st.session_state.get("token"):
     page_login()                      # 로그인 전에는 로그인 화면만 / ยังไม่ล็อกอิน → หน้าล็อกอิน
