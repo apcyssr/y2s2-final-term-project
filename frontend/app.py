@@ -130,13 +130,12 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 .result-sub {{ text-align: center; color: #6B6B78; }}
 
 /* 1. home banner */
-.banner {{ background: linear-gradient(120deg, #6750A4 0%, #4F6BED 55%, #0088FF 100%);
-    border-radius: 28px; padding: 2.4rem 2.6rem; color: #fff; margin: .3rem 0 1.6rem;
-    box-shadow: 0 10px 30px rgba(79,107,237,.30); }}
-.banner h1 {{ color: #fff !important; font-size: 2.4rem; font-weight: 700; margin: 0 0 .3rem; padding: 0; }}
-.banner p {{ color: rgba(255,255,255,.88); font-size: 1.1rem; margin: 0 0 1.2rem; }}
-.stat {{ display: inline-block; background: rgba(255,255,255,.18); border-radius: 16px;
-    padding: .45rem 1rem; margin-right: .6rem; font-size: .95rem; }}
+.banner {{ background: #EAF4FF; border-radius: 20px; padding: 2.2rem 2.6rem; color: #1D1B20;
+    margin: .3rem 0 1.6rem; border-left: 8px solid {BLUE}; }}
+.banner h1 {{ color: #1D1B20 !important; font-size: 2.3rem; font-weight: 800; margin: 0 0 .3rem; padding: 0; }}
+.banner p {{ color: #49454F; font-size: 1.1rem; margin: 0 0 1.2rem; }}
+.stat {{ display: inline-block; background: #fff; border-radius: 12px; color: #1D1B20;
+    padding: .45rem 1rem; margin-right: .6rem; font-size: .95rem; border: 1px solid #D6E6FA; }}
 .stat b {{ font-size: 1.2rem; margin-right: .3rem; }}
 
 /* 2·3. module tiles + hover */
@@ -217,10 +216,36 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 [class*="st-key-login_box"] {{ max-width: 460px; margin: 0 auto; background: #fff; border-radius: 30px;
     padding: 1.6rem 2rem; box-shadow: 0 0 20px rgba(0,0,0,.15); }}
 
+/* site header (로고·메뉴·정보 띠 / โลโก้·เมนู·แถบข้อมูล) */
+.block-container {{ padding-top: 1.4rem; }}
+[class*="st-key-logo_home"] button {{ background: transparent !important; border: none !important;
+    padding: 0 !important; box-shadow: none !important; min-height: 0; }}
+[class*="st-key-logo_home"] button p {{ font-size: 2.1rem !important; font-weight: 900 !important;
+    font-style: italic; letter-spacing: -.5px; color: #1D1B20; white-space: nowrap; }}
+[class*="st-key-logo_home"] button:hover p {{ color: {BLUE}; }}
+[class*="st-key-hnavbar"] {{ flex-direction: row !important; flex-wrap: wrap; align-items: center;
+    gap: .2rem 1.9rem !important; padding: .5rem 0 .3rem; margin-top: .2rem; }}
+[class*="st-key-hnavbar"] > div {{ flex: 0 0 auto !important; width: auto !important; }}
+[class*="st-key-hnavbar"] > [class*="st-key-hnav_admin"] {{ margin-left: auto; }}
+[class*="st-key-hnav_"] button {{ background: transparent !important; border: none !important;
+    border-radius: 0 !important; padding: .25rem 0 !important; min-height: 0; box-shadow: none !important;
+    border-bottom: 3px solid transparent !important; }}
+[class*="st-key-hnav_"] button p {{ font-size: 1.08rem; font-weight: 700; color: #1D1B20; }}
+[class*="st-key-hnav_"] button:hover p {{ color: {BLUE}; }}
+[class*="st-key-hnav_"][class*="_on"] button {{ border-bottom: 3px solid #1D1B20 !important; }}
+.info-strip {{ background: #F2F2F7; margin: .2rem -3rem 1.6rem; padding: .75rem 3rem;
+    display: flex; gap: 2.6rem; flex-wrap: wrap; font-size: .95rem; color: #1D1B20;
+    border-top: 1px solid #E5E5EA; }}
+
 /* 5. footer */
-.footer {{ margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid #ECE6F0;
-    display: flex; justify-content: space-between; flex-wrap: wrap; gap: .6rem;
-    color: #6B6B78; font-size: .9rem; }}
+.footer {{ margin: 3rem -3rem -3rem; padding: 2rem 3rem 2.2rem; background: #F2F2F7;
+    border-radius: 0 0 28px 28px; color: #6B6B78; font-size: .92rem; }}
+.footer-cols {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+    padding-bottom: 1.4rem; border-bottom: 1px solid #DCDCE3; }}
+.footer h4 {{ font-size: 1.05rem; font-weight: 700; color: #49454F; margin: 0 0 .8rem; padding: 0; }}
+.footer-cols div div {{ margin: .35rem 0; }}
+.footer-bottom {{ display: flex; justify-content: space-between; flex-wrap: wrap; gap: .6rem;
+    padding-top: 1.2rem; }}
 .footer a {{ color: {BLUE}; text-decoration: none; }}
 </style>
 """, unsafe_allow_html=True)
@@ -271,6 +296,16 @@ TEXT = {
     "d_rag": ["Ask questions about your uploaded documents", "업로드한 문서 기반 질의응답",
               "ถามตอบจากเอกสารที่อัปโหลด"],
     "made_by": ["Made by", "제작", "จัดทำโดย"],
+    "n_home": ["Home", "홈", "หน้าหลัก"],
+    "n_auto_reply": ["Auto Reply", "자동 답변", "ตอบอัตโนมัติ"],
+    "n_ml": ["Machine Learning", "머신러닝", "แมชชีนเลิร์นนิง"],
+    "strip_1": ["⚡ FastAPI + Streamlit web app", "⚡ FastAPI + Streamlit 웹앱", "⚡ เว็บแอป FastAPI + Streamlit"],
+    "strip_2": ["🧠 5 AI modules · 6 models", "🧠 AI 모듈 5개 · 모델 6개", "🧠 โมดูล AI 5 แบบ · 6 โมเดล"],
+    "strip_login": ["🔐 Logged in as", "🔐 로그인:", "🔐 ล็อกอินเป็น"],
+    "f_modules": ["AI Modules", "AI 모듈", "โมดูล AI"],
+    "f_project": ["Project", "프로젝트", "โปรเจกต์"],
+    "f_stack": ["Tech Stack", "기술 스택", "เทคโนโลยี"],
+    "f_course": ["Term Project · Dec 2026", "기말 프로젝트 · 2026년 12월", "โปรเจกต์ปลายภาค · ธ.ค. 2026"],
     # auto reply
     "ask_question": ["Ask Question", "질문하기", "ถามคำถาม"],
     "default_q": ["How do I get a refund?", "환불은 어떻게 하나요?", "ขอคืนเงินได้อย่างไร?"],
@@ -792,10 +827,20 @@ def page_header(key: str):
 
 
 def footer():
-    stack = tags(["FastAPI", "Streamlit", "Docker", "Cloudflare Tunnel"], "#6750A4")
+    """회색 하단 (3단) / ส่วนท้ายสีเทา 3 คอลัมน์"""
+    mods = "".join(f"<div>{html.escape(t('m_' + k))}</div>" for k in NAV)
+    stack = "".join(f"<div>{x}</div>" for x in
+                    ["FastAPI · Uvicorn", "Streamlit", "PyTorch · Ultralytics",
+                     "XGBoost · scikit-learn", "LangChain · Gemini"])
     st.markdown(
-        f'<div class="footer"><div>{t("made_by")} <b>Saensiri Apichaya</b> · 2555046 · '
-        f'<a href="{GITHUB}" target="_blank">GitHub ↗</a></div><div>{stack}</div></div>',
+        f'<div class="footer"><div class="footer-cols">'
+        f'<div><h4>{t("f_modules")}</h4>{mods}</div>'
+        f'<div><h4>{t("f_project")}</h4><div>{t("f_course")}</div>'
+        f'<div><a href="{GITHUB}" target="_blank">GitHub ↗</a></div>'
+        f'<div>Docker · Streamlit Community Cloud</div></div>'
+        f'<div><h4>{t("f_stack")}</h4>{stack}</div></div>'
+        f'<div class="footer-bottom"><div><b>{LOGO}</b></div>'
+        f'<div>{t("made_by")} <b>Saensiri Apichaya</b> · 2555046</div></div></div>',
         unsafe_allow_html=True)
 
 
@@ -820,22 +865,51 @@ def lang_select(col):
                   on_change=_set_lang, label_visibility="collapsed")
 
 
-def top_bar(back=None):
-    """모든 페이지 위쪽: 🏠 Home / ← ML 버튼 + 사용자 메뉴 + 언어 선택
-    ด้านบนทุกหน้า: ปุ่มหน้าหลัก / ย้อนกลับ + เมนูผู้ใช้ + เลือกภาษา"""
-    cols = st.columns([1.4, 1.2, 3.4, 2, 2])
-    if st.session_state.page != "home":
-        cols[0].button(t("home"), key="home_btn", on_click=go, args=("home",))
-    if back:
-        cols[1].button(f"← {back[1]}", key="back_btn", on_click=go, args=(back[0],))
+NAV = ["auto_reply", "ml", "cnn", "yolo", "rag"]
+LOGO = "AI & DATA HUB"
+
+
+def user_menu(col):
     user = st.session_state.get("user") or {}
-    with cols[3].popover(f'👤 {user.get("username", "")}'):
+    with col.popover(f'👤 {user.get("username", "")}'):
         st.markdown(f'**{html.escape(user.get("username", ""))}** {role_badge(user.get("role", "user"))}',
                     unsafe_allow_html=True)
         if is_admin():
             st.button(t("admin_page"), key="menu_admin", on_click=go, args=("admin",))
         st.button(t("logout"), key="menu_logout", on_click=logout)
-    lang_select(cols[4])
+
+
+def site_header(show_nav: bool = True):
+    """위: 로고(클릭 → 홈) + 사용자 + 언어 / 아래: 메뉴 + 회색 정보 띠
+    บน: โลโก้ (กด → หน้าหลัก) + ผู้ใช้ + ภาษา / ล่าง: เมนู + แถบข้อมูลสีเทา"""
+    c1, _, c3, c4 = st.columns([3.4, 3.6, 1.6, 1.8], vertical_alignment="center")
+    c1.button(LOGO, key="logo_home", on_click=go, args=("home",))
+    if st.session_state.get("token"):
+        user_menu(c3)
+    lang_select(c4)
+    if not show_nav:
+        st.markdown('<div class="info-strip"></div>', unsafe_allow_html=True)
+        return
+    page = st.session_state.page
+    section = "ml" if page.startswith("ml") else page
+    with st.container(key="hnavbar"):
+        for k in ["home"] + NAV:
+            label = t("n_" + k) if "n_" + k in TEXT else t("m_" + k)
+            st.button(label, key=f"hnav_{k}{'_on' if section == k else ''}", on_click=go, args=(k,))
+        if is_admin():
+            st.button(t("admin_page"), key=f"hnav_admin{'_on' if section == 'admin' else ''}",
+                      on_click=go, args=("admin",))
+    user = st.session_state.get("user") or {}
+    st.markdown(f'<div class="info-strip"><span>{t("strip_1")}</span><span>{t("strip_2")}</span>'
+                f'<span>{t("strip_login")} <b>{html.escape(user.get("username", ""))}</b></span></div>',
+                unsafe_allow_html=True)
+
+
+def top_bar(back=None):
+    """모든 페이지 위쪽 헤더 (+ ML 하위 페이지는 ← ML) / ส่วนหัวทุกหน้า"""
+    site_header()
+    if back:
+        st.button(f"← {back[1]}", key="back_btn", on_click=go, args=(back[0],))
 
 
 def title(text: str):
@@ -1250,8 +1324,7 @@ def _do_auth(kind: str, username: str, password: str):
 
 def page_login():
     """로그인 / 회원가입 화면 / หน้าเข้าสู่ระบบ / สมัครสมาชิก"""
-    _, c = st.columns([7.6, 2])
-    lang_select(c)
+    site_header(show_nav=False)
     st.markdown(
         f'<div class="banner"><h1>{html.escape(t("hub"))}</h1><p>{html.escape(t("login_sub"))}</p>'
         f'<span class="stat"><b>5</b>{t("stat_modules")}</span>'
