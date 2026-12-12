@@ -550,7 +550,7 @@ TEXT = {
     "n_auto_reply": ["Auto Reply", "자동 답변", "ตอบอัตโนมัติ"],
     "n_ml": ["Machine Learning", "머신러닝", "แมชชีนเลิร์นนิง"],
     "strip_1": ["⚡ FastAPI + Streamlit web app", "⚡ FastAPI + Streamlit 웹앱", "⚡ เว็บแอป FastAPI + Streamlit"],
-    "strip_2": ["🧠 5 AI modules · 6 models", "🧠 AI 모듈 5개 · 모델 6개", "🧠 โมดูล AI 5 แบบ · 6 โมเดล"],
+    "strip_2": ["🧠 5 AI modules · {n} models", "🧠 AI 모듈 5개 · 모델 {n}개", "🧠 โมดูล AI 5 แบบ · {n} โมเดล"],
     "strip_login": ["🔐 Logged in as", "🔐 로그인:", "🔐 ล็อกอินเป็น"],
     "f_modules": ["AI Modules", "AI 모듈", "โมดูล AI"],
     "f_project": ["Project", "프로젝트", "โปรเจกต์"],
@@ -1263,6 +1263,10 @@ def image_input(key: str, samples: list):
 sys.path.insert(0, str(ROOT))
 from backend.model_catalog import CATALOG, default_id   # noqa: E402  (torch 없이 import 가능)
 
+# 모델 수 자동 계산 / นับจำนวนโมเดลอัตโนมัติ
+# ML 2 (Titanic XGBoost, MovieLens) + CNN + YOLO + Gemini 2 (답변 LLM, 임베딩 / LLM ตอบคำถาม, embedding)
+N_MODELS = 2 + len(CATALOG["cnn"]) + len(CATALOG["yolo"]) + 2
+
 
 def _recommend(key: str, task: str, up):
     """Gemini에게 모델 추천 받기 / ขอให้ Gemini แนะนำโมเดล"""
@@ -1489,7 +1493,7 @@ def site_header(show_nav: bool = True):
         theme_menu()
         lang_menu()
     if not show_nav:
-        st.markdown(f'<div class="info-strip"><span>{t("strip_1")}</span><span>{t("strip_2")}</span></div>',
+        st.markdown(f'<div class="info-strip"><span>{t("strip_1")}</span><span>{t("strip_2").format(n=N_MODELS)}</span></div>',
                     unsafe_allow_html=True)
         return
     page = st.session_state.page
@@ -1507,7 +1511,7 @@ def site_header(show_nav: bool = True):
             st.button(t("contact_admin"), key=f"hnav_support{'_on' if section == 'support' else ''}",
                       on_click=go, args=("support",))
     user = st.session_state.get("user") or {}
-    st.markdown(f'<div class="info-strip"><span>{t("strip_1")}</span><span>{t("strip_2")}</span>'
+    st.markdown(f'<div class="info-strip"><span>{t("strip_1")}</span><span>{t("strip_2").format(n=N_MODELS)}</span>'
                 f'<span>{t("strip_login")} <b>{html.escape(user.get("username", ""))}</b></span></div>',
                 unsafe_allow_html=True)
 
@@ -1560,7 +1564,7 @@ def page_home():
     st.markdown(
         f'<div class="banner"><div class="banner-title">{html.escape(t("hub"))}</div><p>{html.escape(t("hub_sub"))}</p>'
         f'<span class="stat"><b>5</b>{t("stat_modules")}</span>'
-        f'<span class="stat"><b>6</b>{t("stat_models")}</span>'
+        f'<span class="stat"><b>{N_MODELS}</b>{t("stat_models")}</span>'
         f'<span class="stat">FastAPI + Streamlit</span></div>', unsafe_allow_html=True)
     sec(t("ai_modules"))
     # 2. module cards
