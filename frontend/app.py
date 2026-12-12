@@ -1,5 +1,6 @@
 import base64
 import html
+import json
 import os
 import socket
 import subprocess
@@ -911,9 +912,9 @@ TEXT = {
     "model": ["Model", "모델", "โมเดล"],
     "default_model": ["course default", "수업 기본", "ค่าเริ่มต้นของวิชา"],
     "ai_recommend": ["✨ AI recommend", "✨ AI 추천", "✨ ให้ AI แนะนำ"],
-    "recommending": ["Asking Gemini which model fits this image...",
-                     "Gemini에게 이 이미지에 맞는 모델을 묻는 중...",
-                     "กำลังถาม Gemini ว่าโมเดลไหนเหมาะกับรูปนี้..."],
+    "recommending": ["Running all 4 models, then Gemini compares their results with the image...",
+                     "4개 모델을 모두 실행한 뒤 Gemini가 사진과 결과를 비교하는 중...",
+                     "กำลังรันทั้ง 4 โมเดล แล้วให้ Gemini เทียบผลกับรูป..."],
     "rec_title": ["AI recommends", "AI 추천 모델", "AI แนะนำ"],
     "use_model": ["Use this model", "이 모델 사용", "ใช้โมเดลนี้"],
     "rec_using": ["✅ Already using it", "✅ 이미 사용 중", "✅ ใช้อยู่แล้ว"],
@@ -1356,10 +1357,14 @@ N_MODELS = 2 + len(CATALOG["cnn"]) + len(CATALOG["yolo"]) + 2
 
 
 def _recommend(key: str, task: str, up):
-    """Gemini에게 모델 추천 받기 / ขอให้ Gemini แนะนำโมเดล"""
+    """4개 모델을 실제로 돌린 결과를 Gemini가 사진과 비교해 추천 (추측이 아니라 판정)
+    รันทั้ง 4 โมเดลจริง แล้วให้ Gemini เทียบผลกับรูป (ตัดสินจากผลจริง ไม่ใช่เดา)"""
+    conf = st.session_state.get("yolo_conf", 0.25) if task == "yolo" else 0.25
     with st.spinner(t("recommending")):
-        res = call("POST", "/api/recommend", timeout=60,
+        raw = get_compare(task, up, conf, progress=False)
+        res = call("POST", "/api/recommend", timeout=90,
                    params={"task": task, "lang": st.session_state.lang},
+                   data={"results": json.dumps(compare_payload(task, raw))},
                    files={"file": (up.name, up.getvalue(), up.type or "image/jpeg")})
     st.session_state[f"{key}_rec"] = (up.name, res) if res else None
 
@@ -1427,12 +1432,12 @@ def model_picker(key: str, task: str, up) -> str:
     if up is not None and rec and rec[0] == up.name:
         r = rec[1]
         rm = models.get(r["model"], models[default_id(task)])
-        if r.get("source") == "gemini":
+        if r.get("source") in ("gemini", "gemini_judge", "agreement"):
             with st.container(key=f"card_{key}_rec"):
+                img_line = f'<div class="muted">🖼️ {html.escape(r["image"])}</div>' if r.get("image") else ""
                 st.markdown(f'<div class="muted">✨ {t("rec_title")}</div>'
                             f'<div style="font-size:1.4rem;font-weight:800">{html.escape(rm["name"])}</div>'
-                            f'<div class="muted">🖼️ {html.escape(r.get("image", ""))}</div>'
-                            f'<div style="margin-top:.3rem">{html.escape(r.get("reason", ""))}</div>',
+                            f'{img_line}<div style="margin-top:.3rem">{html.escape(r.get("reason", ""))}</div>',
                             unsafe_allow_html=True)
                 if rm["id"] == st.session_state[skey]:
                     st.caption(t("rec_using"))
@@ -2403,44 +2408,95 @@ def shap_block(sh: dict):
                     unsafe_allow_html=True)
 
 
+def run_all_models(task: str, up, conf: float = 0.25, progress: bool = True) -> list:
+    """4개 모델을 같은 사진으로 실행 (결과 원본 저장) / รันทั้ง 4 โมเดลด้วยรูปเดียวกัน"""
+    import time as _t
+    out = []
+    bar = st.progress(0.0, text=t("comparing")) if progress else None
+    for i, m in enumerate(CATALOG[task]):
+        t0 = _t.time()
+        if task == "cnn":
+            r = call("POST", "/api/cnn/classify", base=CV_API, timeout=180, params={"model": m["id"]},
+                     files={"file": (up.name, up.getvalue(), up.type)})
+        else:
+            r = call("POST", "/api/yolo/detect", base=CV_API, timeout=180,
+                     params={"model": m["id"], "conf": conf},
+                     files={"file": (up.name, up.getvalue(), up.type)})
+        if bar:
+            bar.progress((i + 1) / len(CATALOG[task]), text=f'{t("comparing")} {m["name"]}')
+        if r:
+            if task == "yolo":
+                r = {k: v for k, v in r.items() if k != "image_base64"}     # 메모리 절약 / ประหยัดหน่วยความจำ
+            out.append({"id": m["id"], "name": m["name"], "default": m["default"],
+                        "sec": round(_t.time() - t0, 2), "res": r})
+    if bar:
+        bar.empty()
+    return out
+
+
+def _cmp_key(task: str, up, conf: float):
+    return (up.name, conf if task == "yolo" else None)
+
+
+def get_compare(task: str, up, conf: float = 0.25, force: bool = False, progress: bool = True) -> list:
+    """같은 사진·같은 설정이면 다시 실행하지 않음 / รูปและค่าเดิม → ไม่รันซ้ำ"""
+    key = f"{task}_cmp"
+    saved = st.session_state.get(key)
+    if not force and saved and saved[0] == _cmp_key(task, up, conf):
+        return saved[1]
+    raw = run_all_models(task, up, conf, progress)
+    st.session_state[key] = (_cmp_key(task, up, conf), raw)
+    return raw
+
+
+def compare_rows(task: str, raw: list) -> list:
+    rows = []
+    for x in raw:
+        r, name = x["res"], ("★ " if x["default"] else "") + x["name"]
+        if task == "cnn":
+            rows.append({t("model"): name, t("pred_class"): r["label"], t("dog_p"): f'{r["dog_prob"] * 100:.1f}%',
+                         t("cat_p"): f'{r["cat_prob"] * 100:.1f}%', "Top-1": r["top5"][0]["label"],
+                         t("time_s"): x["sec"]})
+        else:
+            rows.append({t("model"): name, t("det_objects"): r["count"],
+                         t("objects"): ", ".join(f"{k} ×{v}" for k, v in r["summary"].items()) or "—",
+                         t("time_s"): x["sec"]})
+    return rows
+
+
+def compare_payload(task: str, raw: list) -> list:
+    """AI 판정용 요약 / สรุปผลส่งให้ AI ตัดสิน"""
+    out = []
+    for x in raw:
+        r = x["res"]
+        if task == "cnn":
+            out.append({"model": x["id"], "label": r["label"], "dog": r["dog_prob"], "cat": r["cat_prob"],
+                        "top3": [f'{y["label"]} {y["probability"]:.2f}' for y in r["top5"][:3]]})
+        else:
+            confs = [o["confidence"] for o in r.get("objects", [])]
+            out.append({"model": x["id"], "count": r["count"], "objects": r["summary"],
+                        "mean_conf": round(sum(confs) / len(confs), 3) if confs else 0})
+    return out
+
+
 def compare_block(task: str, up, conf: float = 0.25):
     """⚖️ 같은 사진으로 4개 모델 비교 / เทียบ 4 โมเดลด้วยรูปเดียวกัน"""
-    import time as _t
-    key = f"{task}_cmp"
     if st.button(t("compare_all"), key=f"btn_{task}_cmp"):
-        rows = []
-        bar = st.progress(0.0, text=t("comparing"))
-        for i, m in enumerate(CATALOG[task]):
-            t0 = _t.time()
-            if task == "cnn":
-                r = call("POST", "/api/cnn/classify", base=CV_API, timeout=180, params={"model": m["id"]},
-                         files={"file": (up.name, up.getvalue(), up.type)})
-            else:
-                r = call("POST", "/api/yolo/detect", base=CV_API, timeout=180,
-                         params={"model": m["id"], "conf": conf},
-                         files={"file": (up.name, up.getvalue(), up.type)})
-            sec_ = round(_t.time() - t0, 2)
-            bar.progress((i + 1) / len(CATALOG[task]), text=f'{t("comparing")} {m["name"]}')
-            if not r:
-                continue
-            if task == "cnn":
-                rows.append({t("model"): ("★ " if m["default"] else "") + m["name"],
-                             t("pred_class"): r["label"], t("dog_p"): f'{r["dog_prob"] * 100:.1f}%',
-                             t("cat_p"): f'{r["cat_prob"] * 100:.1f}%', "Top-1": r["top5"][0]["label"],
-                             t("time_s"): sec_})
-            else:
-                rows.append({t("model"): ("★ " if m["default"] else "") + m["name"],
-                             t("det_objects"): r["count"],
-                             t("objects"): ", ".join(f"{k} ×{v}" for k, v in r["summary"].items()) or "—",
-                             t("time_s"): sec_})
-        bar.empty()
-        st.session_state[key] = (up.name, rows)
-    saved = st.session_state.get(key)
-    if saved and saved[0] == up.name:
+        get_compare(task, up, conf, force=True)
+    saved = st.session_state.get(f"{task}_cmp")
+    if saved and saved[0] == _cmp_key(task, up, conf):
+        rec = st.session_state.get(f"{task}_rec")
+        pick = rec[1]["model"] if rec and rec[0] == up.name and rec[1] else None
         with st.container(key=f"card_{task}_cmp"):
             st.markdown(f'<div style="font-weight:800;font-size:1.15rem">{t("compare_title")}</div>'
-                        f'<div class="muted">{t("compare_help")}</div>', unsafe_allow_html=True)
-            html_table(saved[1])
+                        f'<div class="muted">{t("compare_help")}'
+                        f'{" · ✨ = " + t("rec_title") if pick else ""}</div>', unsafe_allow_html=True)
+            rows = compare_rows(task, saved[1])
+            if pick:
+                for row, x in zip(rows, saved[1]):
+                    if x["id"] == pick:
+                        row[t("model")] = "✨ " + row[t("model")]
+            html_table(rows)
 
 
 def page_about():
