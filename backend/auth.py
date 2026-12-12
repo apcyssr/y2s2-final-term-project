@@ -214,6 +214,22 @@ def set_role(uid: int, body: RoleIn, admin: dict = Depends(require_admin)):
     return get_user(uid)
 
 
+class PasswordIn(BaseModel):
+    password: str
+
+
+@router.patch("/api/admin/users/{uid}/password")
+def reset_password(uid: int, body: PasswordIn, _: dict = Depends(require_admin)):
+    """관리자가 비밀번호 재설정 (기존 로그인 세션은 끊음) / แอดมินรีเซ็ตรหัสผ่าน"""
+    if len(body.password) < 6:
+        raise HTTPException(422, "비밀번호는 6자 이상 / password: at least 6 characters")
+    with _lock, _conn() as c:
+        if not c.execute("UPDATE users SET pw_hash=? WHERE id=?", (hash_password(body.password), uid)).rowcount:
+            raise HTTPException(404, "not found")
+        c.execute("DELETE FROM sessions WHERE user_id=?", (uid,))
+    return {"ok": True}
+
+
 @router.delete("/api/admin/users/{uid}")
 def delete_user(uid: int, admin: dict = Depends(require_admin)):
     if uid == admin["id"]:

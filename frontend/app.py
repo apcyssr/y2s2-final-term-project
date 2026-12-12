@@ -172,7 +172,7 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 /* 1. home banner */
 .banner {{ background: var(--banner); border-radius: 20px; padding: 2.2rem 2.6rem; color: var(--text);
     margin: .3rem 0 1.6rem; border-left: 8px solid {BLUE}; }}
-.banner h1 {{ color: var(--text) !important; font-size: 2.3rem; font-weight: 800; margin: 0 0 .3rem; padding: 0; }}
+.banner h1, .banner-title {{ color: var(--text) !important; font-size: 2.3rem; font-weight: 800; margin: 0 0 .3rem; padding: 0; }}
 .banner p {{ color: var(--text2); font-size: 1.1rem; margin: 0 0 1.2rem; }}
 .stat {{ display: inline-block; background: var(--card); border-radius: 12px; color: var(--text);
     padding: .45rem 1rem; margin-right: .6rem; font-size: .95rem; border: 1px solid var(--line); }}
@@ -413,6 +413,30 @@ table.htable tr.best td {{ font-weight: 700; color: {BLUE}; }}
 .st-key-theme_sepia_on button {{ background: #FBF7EE !important; color: #111 !important; }}
 .st-key-theme_dim_on button {{ background: #262626 !important; color: #fff !important; }}
 .st-key-theme_black_on button {{ background: #000000 !important; color: #fff !important; border-radius: 0 12px 12px 0 !important; }}
+/* 로그인 화면 (Olive Young 스타일) / หน้าล็อกอิน */
+.auth-title {{ font-size: 2.1rem; font-weight: 800; text-align: center; margin: 1.6rem 0 1.6rem;
+    color: var(--text); }}
+.stApp [class*="st-key-authbox"] [data-testid="stTextInputRootElement"] {{
+    background: var(--card) !important; border: 1px solid var(--line2) !important;
+    border-radius: 4px !important; height: 3.4rem; }}
+.stApp [class*="st-key-authbox"] [data-testid="stTextInputRootElement"]:focus-within {{
+    border-color: var(--text) !important; }}
+.stApp [class*="st-key-authbox"] input {{ background: transparent !important; border-radius: 0 !important;
+    font-size: 1.05rem !important; padding-left: .9rem !important; }}
+.stApp [class*="st-key-authbox"] [data-testid="stElementContainer"]:has([data-testid="stFormSubmitButton"]),
+.stApp [class*="st-key-authbox"] [data-testid="stFormSubmitButton"] {{ width: 100% !important; }}
+.stApp [class*="st-key-authbox"] [data-testid="stTextInputRootElement"] button {{ color: var(--muted) !important; }}
+.stApp [class*="st-key-authbox"] [data-testid="stFormSubmitButton"] button {{ width: 100%;
+    height: 3.6rem; margin-top: .9rem; border-radius: 4px !important; border: none !important;
+    background: var(--text) !important; color: var(--bg) !important; }}
+.stApp [class*="st-key-authbox"] [data-testid="stFormSubmitButton"] button p {{
+    font-size: 1.2rem; font-weight: 800; color: var(--bg) !important; }}
+.stApp [class*="st-key-authbox"] [data-testid="stFormSubmitButton"] button:hover {{ opacity: .85; }}
+.stApp [class*="st-key-authlink_"] button {{ background: transparent !important; border: none !important;
+    padding: .2rem 0 !important; min-height: 0; box-shadow: none !important; }}
+.stApp [class*="st-key-authlink_"] button p {{ font-size: 1.02rem; color: var(--text); }}
+.stApp [class*="st-key-authlink_"] button:hover p {{ text-decoration: underline; }}
+.stApp [class*="st-key-authright"] {{ align-items: flex-end; }}
 .theme-title {{ font-size: 1.3rem; font-weight: 800; margin: 0 0 .6rem; color: var(--text); }}
 </style>"""
 
@@ -647,6 +671,14 @@ TEXT = {
     "manage_q": ["Manage questions", "질문 관리", "จัดการคำถาม"],
     "manage_rag": ["RAG documents", "RAG 문서", "เอกสาร RAG"],
     "admin_only": ["Admins only", "관리자만 볼 수 있습니다", "เฉพาะแอดมิน"],
+    "signup_link": ["Sign up with a user ID", "아이디로 회원가입", "สมัครสมาชิกด้วยไอดี"],
+    "forgot": ["Forgot password?", "비밀번호를 잊으셨나요?", "ลืมรหัสผ่าน?"],
+    "forgot_msg": ["Ask the admin to reset your password. They can set a new one from the Admin page.",
+                   "관리자에게 비밀번호 재설정을 요청하세요. 관리자 페이지에서 새 비밀번호를 정할 수 있어요.",
+                   "ติดต่อแอดมินเพื่อรีเซ็ตรหัสผ่าน แอดมินตั้งรหัสใหม่ให้ได้จากหน้าแอดมิน"],
+    "have_account": ["Already have an account? Log in", "이미 계정이 있나요? 로그인", "มีบัญชีแล้ว? เข้าสู่ระบบ"],
+    "reset_pw": ["🔑 New password", "🔑 새 비밀번호", "🔑 ตั้งรหัสใหม่"],
+    "pw_changed": ["Password changed", "비밀번호를 바꿨습니다", "เปลี่ยนรหัสผ่านแล้ว"],
     # theme
     "theme": ["Color theme", "색상 테마", "ธีมสี"],
     "th_light": ["Light", "밝게", "สว่าง"],
@@ -1177,7 +1209,7 @@ def lang_menu():
 
 
 NAV = ["auto_reply", "ml", "cnn", "yolo", "rag"]
-LOGO = "AI & DATA HUB"
+LOGO = "AI & Data Analytics Hub"
 
 
 def user_menu():
@@ -1202,7 +1234,8 @@ def site_header(show_nav: bool = True):
         theme_menu()
         lang_menu()
     if not show_nav:
-        st.markdown('<div class="info-strip"></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="info-strip"><span>{t("strip_1")}</span><span>{t("strip_2")}</span></div>',
+                    unsafe_allow_html=True)
         return
     page = st.session_state.page
     section = "ml" if page.startswith("ml") else page
@@ -1259,7 +1292,7 @@ def page_home():
     top_bar()
     # 1. banner
     st.markdown(
-        f'<div class="banner"><h1>{html.escape(t("hub"))}</h1><p>{html.escape(t("hub_sub"))}</p>'
+        f'<div class="banner"><div class="banner-title">{html.escape(t("hub"))}</div><p>{html.escape(t("hub_sub"))}</p>'
         f'<span class="stat"><b>5</b>{t("stat_modules")}</span>'
         f'<span class="stat"><b>6</b>{t("stat_models")}</span>'
         f'<span class="stat">FastAPI + Streamlit</span></div>', unsafe_allow_html=True)
@@ -1642,34 +1675,56 @@ def _do_auth(kind: str, username: str, password: str):
         st.rerun()
 
 
+def _auth_mode(mode: str):
+    st.session_state.auth_mode = mode
+    st.session_state.pop("show_forgot", None)
+
+
+def _toggle_forgot():
+    st.session_state.show_forgot = not st.session_state.get("show_forgot", False)
+
+
 def page_login():
-    """로그인 / 회원가입 화면 / หน้าเข้าสู่ระบบ / สมัครสมาชิก"""
+    """로그인 / 회원가입 (Olive Young 스타일: 가운데 제목, 네모 입력칸, 검은 버튼)
+    หน้าเข้าสู่ระบบ / สมัครสมาชิก (สไตล์ Olive Young)"""
     site_header(show_nav=False)
-    st.markdown(
-        f'<div class="banner"><h1>{html.escape(t("hub"))}</h1><p>{html.escape(t("login_sub"))}</p>'
-        f'<span class="stat"><b>5</b>{t("stat_modules")}</span>'
-        f'<span class="stat"><b>6</b>{t("stat_models")}</span>'
-        f'<span class="stat">FastAPI + Streamlit</span></div>', unsafe_allow_html=True)
-    if st.session_state.get("auth_msg"):
-        st.warning(st.session_state.auth_msg)
-    with st.container(key="login_box"):
-        tab_in, tab_up = st.tabs([t("login"), t("register")])
-        with tab_in:
-            with st.form("login_form"):
-                u = st.text_input(t("username"), key="li_user")
-                p = st.text_input(t("password"), type="password", key="li_pw")
+    mode = st.session_state.get("auth_mode", "login")
+    _, mid, _ = st.columns([1, 1.3, 1])
+    with mid, st.container(key="authbox"):
+        st.markdown(f'<div class="auth-title">{t("login") if mode == "login" else t("register")}</div>',
+                    unsafe_allow_html=True)
+        if st.session_state.get("auth_msg"):
+            st.warning(st.session_state.auth_msg)
+        if mode == "login":
+            with st.form("login_form", border=False):
+                u = st.text_input(t("username"), key="li_user", placeholder=t("username"),
+                                  label_visibility="collapsed")
+                p = st.text_input(t("password"), type="password", key="li_pw", placeholder=t("password"),
+                                  label_visibility="collapsed")
                 if st.form_submit_button(t("login")):
                     _do_auth("login", u, p)
-        with tab_up:
-            with st.form("register_form"):
-                u = st.text_input(t("username"), key="su_user", help=t("username_help"))
-                p = st.text_input(t("password"), type="password", key="su_pw", help=t("pw_help"))
-                p2 = st.text_input(t("password2"), type="password", key="su_pw2")
+            a, b = st.columns(2)
+            a.button(t("signup_link"), key="authlink_signup", on_click=_auth_mode, args=("register",))
+            with b, st.container(key="authright"):
+                st.button(t("forgot"), key="authlink_forgot", on_click=_toggle_forgot)
+            if st.session_state.get("show_forgot"):
+                st.info(t("forgot_msg"))
+        else:
+            with st.form("register_form", border=False):
+                u = st.text_input(t("username"), key="su_user", placeholder=t("username"),
+                                  label_visibility="collapsed")
+                st.caption(t("username_help"))
+                p = st.text_input(t("password"), type="password", key="su_pw", placeholder=t("password"),
+                                  label_visibility="collapsed")
+                st.caption(t("pw_help"))
+                p2 = st.text_input(t("password2"), type="password", key="su_pw2", placeholder=t("password2"),
+                                   label_visibility="collapsed")
                 if st.form_submit_button(t("register")):
                     if p != p2:
                         st.error(t("pw_mismatch"))
                     else:
                         _do_auth("register", u, p)
+            st.button(t("have_account"), key="authlink_login", on_click=_auth_mode, args=("login",))
 
 
 def page_admin():
@@ -1697,17 +1752,22 @@ def page_admin():
     sec(t("users"))
     me = st.session_state.user
     with st.container(key="card_admin_users"):
-        h = st.columns([0.6, 2.2, 1.4, 2.2, 2.2, 1.8, 1.4])
-        for col, lab in zip(h, ["#", t("username"), t("role"), t("joined"), t("last_login"), "", ""]):
+        h = st.columns([0.6, 2.2, 1.4, 2.2, 2.2, 1.8, 1.1, 1.1])
+        for col, lab in zip(h, ["#", t("username"), t("role"), t("joined"), t("last_login"), "", "", ""]):
             col.markdown(f'<span class="muted">{lab}</span>', unsafe_allow_html=True)
         for u in users:
-            c = st.columns([0.6, 2.2, 1.4, 2.2, 2.2, 1.8, 1.4])
+            c = st.columns([0.6, 2.2, 1.4, 2.2, 2.2, 1.8, 1.1, 1.1])
             mine = u["id"] == me["id"]
             c[0].markdown(f'<span class="muted">{u["id"]}</span>', unsafe_allow_html=True)
             c[1].markdown(f'**{html.escape(u["username"])}** {t("you") if mine else ""}')
             c[2].markdown(role_badge(u["role"]), unsafe_allow_html=True)
             c[3].write((u["created_at"] or "")[:16].replace("T", " "))
             c[4].write((u["last_login"] or "-")[:16].replace("T", " "))
+            with c[7].popover("🔑"):                  # 비밀번호 재설정 / รีเซ็ตรหัสผ่าน
+                npw = st.text_input(t("reset_pw"), type="password", key=f"npw_{u['id']}")
+                if st.button(t("save"), key=f"npw_save_{u['id']}", type="primary"):
+                    if call("PATCH", f"/api/admin/users/{u['id']}/password", json={"password": npw}):
+                        st.success(t("pw_changed"))
             if not mine:
                 to = "user" if u["role"] == "admin" else "admin"
                 if c[5].button(t("make_" + to), key=f"role_{u['id']}"):
