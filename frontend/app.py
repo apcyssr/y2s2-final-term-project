@@ -61,38 +61,49 @@ def _kill_backend(module: str):
 
 
 @st.cache_resource
-def _launch_backends():
-    """배포 환경용: 백엔드가 없거나, 응답이 없거나, 코드가 바뀌었으면(git push) 새로 실행.
-    ถ้าไม่มี backend, ไม่ตอบ, หรือโค้ดเปลี่ยน (git push) → เปิดใหม่ในคอนเทนเนอร์เดียวกัน"""
-    env = os.environ.copy()
-    try:                                    # Streamlit Cloud Secrets → 환경변수
-        for k, v in st.secrets.items():
-            if isinstance(v, str):
-                env.setdefault(k, v)
-    except Exception:
-        pass
+def _backend_state():
+    """서버 프로세스 전체에서 하나만 / มีชุดเดียวต่อทั้งเซิร์ฟเวอร์"""
+    import threading
+    return {"lock": threading.Lock(), "started": {}}
+
+
+def _ensure_backends():
+    """매 실행마다 확인: 백엔드가 없거나, 응답이 없거나, 예전 코드면(git push) 새로 실행.
+    (예전에는 처음 한 번만 확인해서 push 뒤에도 옛 백엔드가 남았음)
+    เช็กทุกครั้ง: ไม่มี / ไม่ตอบ / เป็นโค้ดเก่า (หลัง git push) → เปิดใหม่"""
     want = _code_version()
-    procs = []
-    for module, port in BACKENDS:
-        if _port_open(port) and _health(port) == want:
-            continue                        # 최신 코드로 잘 돌고 있음 / ทำงานปกติด้วยโค้ดล่าสุด
-        if _port_open(port):
-            _kill_backend(module)
-            for _ in range(20):             # 포트가 풀릴 때까지 / รอให้พอร์ตว่าง
-                if not _port_open(port):
-                    break
-                time.sleep(0.5)
-        procs.append(subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", module, "--port", str(port)],
-            cwd=ROOT, env=env))
-    return procs
+    state = _backend_state()
+    with state["lock"]:
+        for module, port in BACKENDS:
+            if _health(port) == want:
+                continue                       # 최신 코드로 잘 돌고 있음 / ปกติ
+            ver, at = state["started"].get(module, (None, 0))
+            if ver == want and time.time() - at < 240:
+                continue                       # 방금 새로 띄움 → 켜지는 중 / กำลังเปิดอยู่
+            env = os.environ.copy()
+            try:                                # Streamlit Cloud Secrets → 환경변수
+                for k, v in st.secrets.items():
+                    if isinstance(v, str):
+                        env.setdefault(k, v)
+            except Exception:
+                pass
+            if _port_open(port):
+                _kill_backend(module)
+                for _ in range(20):             # 포트가 풀릴 때까지 / รอให้พอร์ตว่าง
+                    if not _port_open(port):
+                        break
+                    time.sleep(0.5)
+            subprocess.Popen([sys.executable, "-m", "uvicorn", module, "--port", str(port)],
+                             cwd=ROOT, env=env)
+            state["started"][module] = (want, time.time())
+    return want
 
 
 def _wait_backends(timeout: int = 240) -> bool:
-    _launch_backends()
+    want = _ensure_backends()
     end = time.time() + timeout
     while time.time() < end:
-        if all(_health(port) for _, port in BACKENDS):
+        if all(_health(port) == want for _, port in BACKENDS):
             return True
         time.sleep(1)
     return False
