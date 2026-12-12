@@ -162,6 +162,34 @@ a.img-card {{ display: flex; align-items: center; justify-content: center; heigh
     text-shadow: 0 2px 12px rgba(0,0,0,.45); transition: transform .18s, box-shadow .18s; }}
 a.img-card:hover {{ transform: translateY(-6px); box-shadow: 0 16px 34px rgba(0,0,0,.25); }}
 
+/* sample slide (가로 스크롤 + 호버 시 떠오름 / เลื่อนแนวนอน + ชี้แล้วลอย) */
+[class*="st-key-slide_"] {{ flex-direction: row !important; flex-wrap: nowrap !important;
+    overflow-x: auto; overflow-y: visible; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+    gap: 14px !important; padding: 14px 8px 18px; scrollbar-width: thin; }}
+[class*="st-key-slide_"] > [data-testid="stLayoutWrapper"] {{ flex: 0 0 150px !important;
+    width: 150px !important; min-width: 150px; scroll-snap-align: start; }}
+[class*="st-key-scard_"] {{ flex: 0 0 150px !important; width: 150px !important; min-width: 150px;
+    scroll-snap-align: start; position: relative; background: #fff; border-radius: 20px;
+    padding: 8px 8px 10px; gap: 6px !important; box-shadow: 0 2px 10px rgba(0,0,0,.10);
+    transition: transform .2s, box-shadow .2s; cursor: pointer; }}
+[class*="st-key-scard_"]:hover {{ transform: translateY(-8px) scale(1.04);
+    box-shadow: 0 16px 30px rgba(0,0,0,.20); }}
+[class*="st-key-scard_"][class*="_on"] {{ outline: 3px solid {BLUE}; }}
+[class*="st-key-scard_"] [data-testid="stElementContainer"],
+[class*="st-key-scard_"] [data-testid="stImage"],
+[class*="st-key-scard_"] [data-testid="stImageContainer"],
+[class*="st-key-scard_"] [data-testid="stFullScreenFrame"] > div {{ width: 100% !important; }}
+[class*="st-key-scard_"] img {{ width: 100% !important; height: 104px; object-fit: cover;
+    border-radius: 14px; }}
+[class*="st-key-scard_"] [data-testid="stElementContainer"]:has(.stButton) {{
+    position: absolute !important; inset: 0; width: 100% !important; height: 100% !important;
+    z-index: 3; margin: 0; }}
+[class*="st-key-scard_"] .stButton, [class*="st-key-scard_"] .stButton button {{
+    width: 100%; height: 100%; opacity: 0; }}
+[class*="st-key-scard_"] [data-testid="stImageToolbar"],
+[class*="st-key-scard_"] [data-testid="StyledFullScreenButton"] {{ display: none; }}
+.scard-label {{ text-align: center; font-weight: 600; font-size: .88rem; color: #1D1B20; }}
+
 /* 5. footer */
 .footer {{ margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid #ECE6F0;
     display: flex; justify-content: space-between; flex-wrap: wrap; gap: .6rem;
@@ -321,10 +349,21 @@ TEXT = {
     # samples (데모용 샘플 / ไฟล์ตัวอย่างสำหรับสาธิต)
     "or_sample": ["…or try a sample", "…또는 샘플로 체험하기", "…หรือลองใช้ไฟล์ตัวอย่าง"],
     "use": ["Use", "사용", "ใช้"],
-    "using_sample": ["Using sample", "샘플 사용 중", "กำลังใช้ไฟล์ตัวอย่าง"],
-    "s_dog": ["Dog", "개", "หมา"],
+    "using_sample": ["Using", "사용 중", "กำลังใช้"],
+    "url_ph": ["🔗 Paste an image URL (https://...)", "🔗 이미지 주소 붙여넣기 (https://...)",
+               "🔗 วางลิงก์รูปภาพ (https://...)"],
+    "load": ["Load", "불러오기", "โหลด"],
+    "url_fail": ["Could not load the image", "이미지를 불러오지 못했습니다", "โหลดรูปไม่ได้"],
+    "url_bad": ["Invalid or blocked URL", "잘못되었거나 허용되지 않는 주소입니다", "ลิงก์ไม่ถูกต้องหรือไม่อนุญาต"],
+    "url_too_big": ["Image is larger than 10MB", "이미지가 10MB보다 큽니다", "รูปใหญ่เกิน 10MB"],
+    "url_not_image": ["This link is not an image. Right-click the picture → Copy image address",
+                      "이미지 주소가 아닙니다. 사진 우클릭 → 이미지 주소 복사를 사용하세요",
+                      "ลิงก์นี้ไม่ใช่รูปภาพ ให้คลิกขวาที่รูป → คัดลอกที่อยู่รูปภาพ"],
+    "s_dog": ["Samoyed", "사모예드", "ซามอยด์"],
+    "s_corgi": ["Corgi", "코기", "คอร์กี้"],
+    "s_shepherd": ["German Shepherd", "저먼 셰퍼드", "เยอรมันเชพเพิร์ด"],
     "s_cat": ["Cat", "고양이", "แมว"],
-    "s_fruits": ["Fruits (not a pet)", "과일 (반려동물 아님)", "ผลไม้ (ไม่ใช่สัตว์)"],
+    "s_fruits": ["Fruits", "과일", "ผลไม้"],
     "s_street_bus": ["Street & bus", "거리와 버스", "ถนนและรถบัส"],
     "s_beach_kites": ["Beach & kites", "해변과 연", "ชายหาดและว่าว"],
     "sample_doc": ["📄 Upload sample document (shop FAQ)", "📄 샘플 문서 업로드 (쇼핑몰 FAQ)",
@@ -435,52 +474,145 @@ def img_uri(name: str):
 # ไฟล์ตัวอย่าง — สาธิตได้ทันทีโดยไม่ต้องหาไฟล์จากอินเทอร์เน็ต
 # ---------------------------------------------------------------------------
 SAMPLES = Path(__file__).resolve().parent / "samples"
-CNN_SAMPLES = ["dog.jpg", "cat.jpg", "fruits.jpg"]
-YOLO_SAMPLES = ["street_bus.jpg", "beach_kites.jpg"]
+CNN_SAMPLES = ["dog.jpg", "corgi.jpg", "shepherd.jpg", "cat.jpg", "fruits.jpg"]
+YOLO_SAMPLES = ["street_bus.jpg", "beach_kites.jpg", "corgi.jpg", "fruits.jpg"]
 RAG_SAMPLE = "shop_faq.md"
+MAX_URL_BYTES = 10 * 1024 * 1024   # URL 이미지 최대 10MB / รูปจากลิงก์ไม่เกิน 10MB
 
 
 class SampleFile:
-    """업로드 파일처럼 쓸 수 있는 샘플 (name, type, getvalue)
+    """업로드 파일처럼 쓸 수 있는 객체 (name, type, getvalue)
     ใช้แทนไฟล์ที่อัปโหลดได้เหมือนกัน"""
 
-    def __init__(self, name: str):
-        p = SAMPLES / name
+    def __init__(self, name: str, data: bytes = None, mime: str = None):
         self.name = name
-        self.type = MIME.get(p.suffix.lower(), "text/markdown")
-        self._data = p.read_bytes()
+        if data is None:                     # samples/ 폴더의 파일
+            p = SAMPLES / name
+            data, mime = p.read_bytes(), MIME.get(p.suffix.lower(), "text/markdown")
+        self.type = mime
+        self._data = data
 
     def getvalue(self) -> bytes:
         return self._data
 
 
-def _pick_sample(key: str, name: str):
-    st.session_state[f"{key}_sample"] = name
-    st.session_state[f"{key}_upk"] = st.session_state.get(f"{key}_upk", 0) + 1   # 업로더 비우기
+@st.cache_data
+def thumb(name: str) -> bytes:
+    """슬라이드용 작은 썸네일 / รูปย่อสำหรับสไลด์"""
+    from io import BytesIO
+    from PIL import Image
+    im = Image.open(SAMPLES / name).convert("RGB")
+    im.thumbnail((320, 320))
+    buf = BytesIO()
+    im.save(buf, "JPEG", quality=85)
+    return buf.getvalue()
+
+
+def _set_source(key: str, src):
+    """샘플/URL 선택 → 업로더 비우기 / เลือกตัวอย่างหรือลิงก์ → ล้างช่องอัปโหลด"""
+    st.session_state[f"{key}_src"] = src
+    st.session_state[f"{key}_upk"] = st.session_state.get(f"{key}_upk", 0) + 1
+
+
+def _safe_url(url: str) -> bool:
+    """http(s)이고 내부망(localhost 등)이 아닌 주소만 허용
+    อนุญาตเฉพาะ http(s) ที่ไม่ใช่เครือข่ายภายใน (กันการเรียก backend ภายใน)"""
+    import ipaddress
+    from urllib.parse import urlparse
+    u = urlparse(url)
+    if u.scheme not in ("http", "https") or not u.hostname:
+        return False
+    try:
+        for info in socket.getaddrinfo(u.hostname, None):
+            ip = ipaddress.ip_address(info[4][0])
+            if not ip.is_global:
+                return False
+    except Exception:
+        return False
+    return True
+
+
+def fetch_image(url: str):
+    """URL에서 이미지를 받아 JPEG로 변환 / โหลดรูปจากลิงก์แล้วแปลงเป็น JPEG"""
+    from io import BytesIO
+    from urllib.parse import urljoin, urlparse
+    from PIL import Image
+    headers = {"User-Agent": "Mozilla/5.0 (AI-Data-Hub demo)"}
+    for _ in range(4):                       # 리다이렉트도 매번 검사 / ตรวจทุกครั้งที่ redirect
+        if not _safe_url(url):
+            raise ValueError(t("url_bad"))
+        r = requests.get(url, headers=headers, timeout=10, stream=True, allow_redirects=False)
+        if r.is_redirect:
+            url = urljoin(url, r.headers.get("Location", ""))
+            continue
+        r.raise_for_status()
+        data = b""
+        for chunk in r.iter_content(64 * 1024):
+            data += chunk
+            if len(data) > MAX_URL_BYTES:
+                raise ValueError(t("url_too_big"))
+        break
+    else:
+        raise ValueError(t("url_bad"))
+    try:
+        im = Image.open(BytesIO(data)).convert("RGB")
+    except Exception:
+        raise ValueError(t("url_not_image"))
+    buf = BytesIO()
+    im.save(buf, "JPEG", quality=92)
+    name = Path(urlparse(url).path).stem or "web_image"
+    return SampleFile(f"{name[:40]}.jpg", buf.getvalue(), "image/jpeg")
+
+
+def _load_url(key: str):
+    url = st.session_state.get(f"{key}_url", "").strip()
+    if not url:
+        return
+    try:
+        _set_source(key, fetch_image(url))
+        st.session_state.pop(f"{key}_url_err", None)
+    except ValueError as e:
+        st.session_state[f"{key}_url_err"] = str(e)
+    except Exception:
+        st.session_state[f"{key}_url_err"] = t("url_fail")
 
 
 def image_input(key: str, samples: list):
-    """업로드 칸 + 샘플 썸네일 버튼. 업로드 파일이 있으면 우선 사용.
-    ช่องอัปโหลด + ปุ่มรูปตัวอย่าง (ถ้ามีไฟล์อัปโหลดจะใช้ไฟล์นั้นก่อน)"""
+    """업로드 / 이미지 URL / 샘플 슬라이드 — 가장 마지막에 고른 것을 사용
+    อัปโหลด / ลิงก์รูป / สไลด์ตัวอย่าง — ใช้อันที่เลือกล่าสุด"""
     up = st.file_uploader(t("upload_image"), type=["jpg", "jpeg", "png", "webp"],
                           key=f"{key}_up{st.session_state.get(f'{key}_upk', 0)}",
                           label_visibility="collapsed")
     if up:
-        st.session_state.pop(f"{key}_sample", None)
+        st.session_state.pop(f"{key}_src", None)
+
+    # 🔗 이미지 URL / ลิงก์รูปภาพ
+    u1, u2 = st.columns([4, 1.3])
+    u1.text_input("URL", key=f"{key}_url", placeholder=t("url_ph"),
+                  label_visibility="collapsed", on_change=_load_url, args=(key,))
+    u2.button(t("load"), key=f"btn_{key}_url", on_click=_load_url, args=(key,))
+    if st.session_state.get(f"{key}_url_err"):
+        st.error(st.session_state[f"{key}_url_err"])
+
+    # 🖼️ 샘플 슬라이드 (마우스를 올리면 떠오름) / สไลด์ตัวอย่าง (ชี้แล้วลอยขึ้น)
     st.markdown(f'<div class="muted">{t("or_sample")}</div>', unsafe_allow_html=True)
-    cols = st.columns(len(samples))
-    for col, name in zip(cols, samples):
-        with col:
-            st.image(str(SAMPLES / name))
-            st.button(t("s_" + Path(name).stem), key=f"smp_{key}_{Path(name).stem}",
-                      on_click=_pick_sample, args=(key, name))
+    src = None if up else st.session_state.get(f"{key}_src")
+    with st.container(key=f"slide_{key}"):
+        for name in samples:
+            stem = Path(name).stem
+            on = "_on" if (src is not None and src.name == name) else ""
+            with st.container(key=f"scard_{key}_{stem}{on}"):
+                st.image(thumb(name))
+                st.markdown(f'<div class="scard-label">{html.escape(t("s_" + stem))}</div>',
+                            unsafe_allow_html=True)
+                st.button(t("use"), key=f"smp_{key}_{stem}",
+                          on_click=lambda n=name: _set_source(key, SampleFile(n)))
+
     if up:
         return up
-    name = st.session_state.get(f"{key}_sample")
-    if name:
-        st.caption(f'✅ {t("using_sample")}: {name}')
-        return SampleFile(name)
-    return None
+    if src is not None:
+        st.caption(f'✅ {t("using_sample")}: {src.name}')
+    return src
 
 
 def icon_html(key: str, size: int, color: str) -> str:
