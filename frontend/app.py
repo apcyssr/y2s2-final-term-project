@@ -610,8 +610,6 @@ def image_input(key: str, samples: list):
 
     if up:
         return up
-    if src is not None:
-        st.caption(f'✅ {t("using_sample")}: {src.name}')
     return src
 
 
@@ -905,7 +903,6 @@ def page_cnn():
         sec(t("upload_image"))
         up = image_input("cnn", CNN_SAMPLES)
         if up:
-            st.image(up.getvalue(), width=320)
             if st.button(t("classify"), key="btn_cnn", type="primary"):
                 with st.spinner(t("analyzing")):
                     res = call("POST", "/api/cnn/classify", base=CV_API, timeout=60,
@@ -913,6 +910,8 @@ def page_cnn():
                 st.session_state.cnn_res = (up.name, res) if res else None
     with right:
         sec(t("prediction"))
+        if up:   # 선택한 이미지를 결과 위에 표시 / แสดงรูปที่เลือกไว้เหนือผลทำนาย
+            st.image(up.getvalue(), caption=f'✅ {t("using_sample")}: {up.name}', width=360)
         saved = st.session_state.get("cnn_res")
         with st.container(key="card_cnn"):
             if not up or not saved or saved[0] != up.name:
@@ -954,7 +953,7 @@ def page_yolo():
         if res:
             st.image(base64.b64decode(res["image_base64"]))
         elif yup:
-            st.image(yup.getvalue(), caption=t("original"))
+            st.image(yup.getvalue(), caption=f'{t("original")}: {yup.name}')
         else:
             st.markdown(f'<div class="ml-card" style="background:#D9D9D9">'
                         f'{svg(ICONS["yolo"], 64, "#6B6B78")}</div>', unsafe_allow_html=True)
