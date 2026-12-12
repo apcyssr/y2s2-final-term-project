@@ -1811,6 +1811,19 @@ def ml_header(title: str, model_name: str):
                     f'<b>{html.escape(model_name)}</b></div>', unsafe_allow_html=True)
 
 
+def eda_block(ds: str, names: list):
+    """EDA 그림 4장 (2열) / กราฟ EDA 4 รูป (2 คอลัมน์)"""
+    with st.expander("📊 EDA"):
+        figs = st.columns(2)
+        for i, fig in enumerate(names):
+            try:
+                r = requests.get(f"{API}/api/ml/{ds}/figure/{fig}", timeout=10)
+                r.raise_for_status()
+                figs[i % 2].image(r.content, caption=fig)
+            except Exception:
+                figs[i % 2].warning(f"{t('fig_fail')}: {fig}")
+
+
 def page_titanic():
     ml_header("Titanic", "XGBoost (Tuned)")
     # ① 입력 → ② 결과 + SHAP → ③ 모델 비교 (접기) / กรอก → ผล + SHAP → เทียบโมเดล (พับไว้)
@@ -1848,6 +1861,7 @@ def page_titanic():
         m = call("GET", "/api/ml/metrics")
         if m:
             metrics_block(m, "ti")
+    eda_block("titanic", ["ti_survived_count", "ti_survival_by_sex", "ti_survival_by_pclass", "ti_survival_by_age"])
 
 AGES = {1: "Under 18", 18: "18-24", 25: "25-34", 35: "35-44",
         45: "45-49", 50: "50-55", 56: "56+"}
@@ -1897,15 +1911,8 @@ def page_movielens():
     with st.expander(t("model_details")):
         if mm:
             metrics_block(mm, "mv")
-    with st.expander("📊 EDA"):
-        figs = st.columns(2)
-        for i, fig in enumerate(["rating_dist", "liked_by_gender", "liked_by_age", "genre_mean"]):
-            try:
-                r = requests.get(f"{API}/api/ml/movielens/figure/{fig}", timeout=10)
-                r.raise_for_status()
-                figs[i % 2].image(r.content, caption=fig)
-            except Exception:
-                figs[i % 2].warning(f"{t('fig_fail')}: {fig}")
+    eda_block("movielens", ["rating_dist", "liked_by_gender", "liked_by_age", "genre_mean"])
+
 
 def page_cnn():
     top_bar()

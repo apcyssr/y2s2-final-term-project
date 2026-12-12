@@ -84,7 +84,7 @@ y2s2-final-term-project/
 │   ├── storage.py        # เก็บคำถาม (SQLite)
 │   ├── version.py        # hash เวอร์ชันโค้ด (/api/health)
 │   ├── agent.py  tools.py  schemas.py  settings.py   # Gemini agent
-│   ├── ml/    (predict.py + SHAP, router.py, MovieLens, figures/)
+│   ├── ml/    (train.py, predict.py + SHAP, eda_titanic.py, router.py, MovieLens, figures/)
 │   ├── cnn/   (model.py, gradcam.py, router.py)
 │   ├── yolo/  (model.py, router.py, yolov8n.pt)
 │   └── rag/   (service.py, router.py)
@@ -163,13 +163,13 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ## 4. สรุป API
 
-ดูรายการทั้งหมดได้ที่หน้า **🏗️ โครงสร้างระบบ** ในแอป (ดึงจาก OpenAPI แบบสด) หรือที่ `/docs` (8000: 46 ตัว, 8001: 7 ตัว)
+ดูรายการทั้งหมดได้ที่หน้า **🏗️ โครงสร้างระบบ** ในแอป (ดึงจาก OpenAPI แบบสด) หรือที่ `/docs` (8000: 47 ตัว, 8001: 7 ตัว)
 
 | กลุ่ม | endpoint หลัก | สิทธิ์ |
 |------|--------------|-------|
 | ล็อกอิน | `POST /api/auth/register` · `login` · `logout` · `recover` · `change-password`, `GET /api/auth/me` | ทุกคน / ล็อกอิน |
 | ถามตอบ | `POST /api/comments`, `GET /api/comments`, `POST /api/comments/{id}/rate`, `POST /webhook/comment` | ล็อกอิน / webhook ภายนอก |
-| ML | `POST /api/ml/predict` (+SHAP), `POST /api/ml/movielens/predict`, `GET /api/ml/*/metrics` | ทุกคน |
+| ML | `POST /api/ml/predict` (+SHAP), `POST /api/ml/movielens/predict`, `GET /api/ml/*/metrics`, `GET /api/ml/{titanic|movielens}/figure/{name}` (EDA) | ทุกคน |
 | RAG | `POST /api/rag/upload`, `POST /api/rag/ask`, `GET/DELETE /api/rag/documents` | ล็อกอิน / ลบ: แอดมิน |
 | CNN·YOLO (8001) | `POST /api/cnn/classify?model=`, `POST /api/cnn/gradcam`, `POST /api/yolo/detect?model=&conf=`, `GET /api/*/models`, `POST /api/cv/warmup` | ทุกคน |
 | AI แนะนำ | `POST /api/recommend?task=cnn\|yolo` (+ ผลของ 4 โมเดล) | ล็อกอิน |
@@ -195,6 +195,9 @@ agent ค้น FAQ ด้วย `search_faq` (คืนเงินได้ภ
 ใน 5-Fold CV **XGBoost (Tuned)** ดีที่สุด (FN+FP 27.6, FPR 0.1111, Recall 0.7749) จึงเลือกใช้ ผลบน test: **accuracy 0.8493, ทายผิด 63 คน, FPR 0.1015** ตัวอย่าง (ชั้น 3, ชาย, 30 ปี, Mr, S, ค่าตั๋ว 10) → **ไม่รอด โอกาสรอด 10.0%** ใน SHAP ตัวที่ดันไปทาง "ไม่รอด" มากที่สุดคือ Title=Mr (−0.71), Fare (−0.53), Pclass=3 (−0.48) (ค่าฐาน + ผลรวม SHAP → 10.0% ตรงกัน)
 
 ![เทียบโมเดล Titanic](docs/screenshots/v3_16_titanic_metrics.png)
+EDA (ผู้โดยสาร 891 คน): อัตรารอดรวม 38.4%, ผู้หญิง 74.2% เทียบผู้ชาย 18.9%, ชั้น 1 63.0% เทียบชั้น 3 24.2%, อายุ 0–12 ปี 58.0% แสดงว่าเพศ ชั้นที่นั่ง และอายุ มีผลต่อการรอดมาก ซึ่งตรงกับผล SHAP (Title=Mr, Pclass=3)
+
+![Titanic EDA](docs/screenshots/v3_28_titanic_eda.png)
 ![Titanic](docs/screenshots/v3_15_titanic_result.png)
 ![Titanic SHAP](docs/screenshots/v3_04_titanic_shap.png)
 

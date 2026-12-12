@@ -84,7 +84,7 @@ y2s2-final-term-project/
 │   ├── storage.py        # question storage (SQLite)
 │   ├── version.py        # code version hash (/api/health)
 │   ├── agent.py  tools.py  schemas.py  settings.py   # Gemini agent
-│   ├── ml/    (predict.py + SHAP, router.py, MovieLens, figures/)
+│   ├── ml/    (train.py, predict.py + SHAP, eda_titanic.py, router.py, MovieLens, figures/)
 │   ├── cnn/   (model.py, gradcam.py, router.py)
 │   ├── yolo/  (model.py, router.py, yolov8n.pt)
 │   └── rag/   (service.py, router.py)
@@ -163,13 +163,13 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ## 4. API overview
 
-The full list is on the app's **🏗️ System** page (live from OpenAPI) or at `/docs`. (8000: 46 endpoints, 8001: 7)
+The full list is on the app's **🏗️ System** page (live from OpenAPI) or at `/docs`. (8000: 47 endpoints, 8001: 7)
 
 | Group | Main endpoints | Access |
 |-------|----------------|--------|
 | Auth | `POST /api/auth/register` · `login` · `logout` · `recover` · `change-password`, `GET /api/auth/me` | public / login |
 | Q&A | `POST /api/comments`, `GET /api/comments`, `POST /api/comments/{id}/rate`, `POST /webhook/comment` | login / external webhook |
-| ML | `POST /api/ml/predict` (+SHAP), `POST /api/ml/movielens/predict`, `GET /api/ml/*/metrics` | public |
+| ML | `POST /api/ml/predict` (+SHAP), `POST /api/ml/movielens/predict`, `GET /api/ml/*/metrics`, `GET /api/ml/{titanic|movielens}/figure/{name}` (EDA) | public |
 | RAG | `POST /api/rag/upload`, `POST /api/rag/ask`, `GET/DELETE /api/rag/documents` | login / delete: admin |
 | CNN·YOLO (8001) | `POST /api/cnn/classify?model=`, `POST /api/cnn/gradcam`, `POST /api/yolo/detect?model=&conf=`, `GET /api/*/models`, `POST /api/cv/warmup` | public |
 | AI recommend | `POST /api/recommend?task=cnn\|yolo` (+ results of 4 models) | login |
@@ -195,6 +195,9 @@ The agent finds the FAQ (refund within 7 days of purchase) with `search_faq` and
 In 5-Fold CV, **XGBoost (Tuned)** was best (FN+FP 27.6, FPR 0.1111, Recall 0.7749) and was selected. On the test set: **accuracy 0.8493, 63 errors, FPR 0.1015**. Example (3rd class, male, 30, Mr, S, fare 10) → **died, survival probability 10.0%**. In SHAP, Title=Mr (−0.71), Fare (−0.53) and Pclass=3 (−0.48) pushed most strongly toward "died" (base value + sum of SHAP → 10.0%, matching).
 
 ![Titanic model comparison](docs/screenshots/v3_16_titanic_metrics.png)
+EDA (891 passengers): overall survival 38.4%, women 74.2% vs men 18.9%, 1st class 63.0% vs 3rd class 24.2%, ages 0–12 58.0% — sex, class and age had a large effect on survival, which matches the SHAP result (Title=Mr, Pclass=3).
+
+![Titanic EDA](docs/screenshots/v3_28_titanic_eda.png)
 ![Titanic](docs/screenshots/v3_15_titanic_result.png)
 ![Titanic SHAP](docs/screenshots/v3_04_titanic_shap.png)
 

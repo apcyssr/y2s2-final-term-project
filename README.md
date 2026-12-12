@@ -84,7 +84,7 @@ y2s2-final-term-project/
 │   ├── storage.py        # 질문 저장 (SQLite)
 │   ├── version.py        # 코드 버전 해시 (/api/health)
 │   ├── agent.py  tools.py  schemas.py  settings.py   # Gemini 에이전트
-│   ├── ml/    (predict.py + SHAP, router.py, MovieLens, figures/)
+│   ├── ml/    (train.py, predict.py + SHAP, eda_titanic.py, router.py, MovieLens, figures/)
 │   ├── cnn/   (model.py, gradcam.py, router.py)
 │   ├── yolo/  (model.py, router.py, yolov8n.pt)
 │   └── rag/   (service.py, router.py)
@@ -163,13 +163,13 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ## 4. API 요약
 
-전체 목록은 앱의 **🏗️ 시스템 구조** 페이지(OpenAPI에서 실시간)나 `/docs`에서 볼 수 있습니다. (8000: 46개, 8001: 7개)
+전체 목록은 앱의 **🏗️ 시스템 구조** 페이지(OpenAPI에서 실시간)나 `/docs`에서 볼 수 있습니다. (8000: 47개, 8001: 7개)
 
 | 분류 | 주요 엔드포인트 | 권한 |
 |------|----------------|------|
 | 인증 | `POST /api/auth/register` · `login` · `logout` · `recover` · `change-password`, `GET /api/auth/me` | 공개 / 로그인 |
 | 질문·답변 | `POST /api/comments`, `GET /api/comments`, `POST /api/comments/{id}/rate`, `POST /webhook/comment` | 로그인 / 외부 웹훅 |
-| ML | `POST /api/ml/predict` (+SHAP), `POST /api/ml/movielens/predict`, `GET /api/ml/*/metrics` | 공개 |
+| ML | `POST /api/ml/predict` (+SHAP), `POST /api/ml/movielens/predict`, `GET /api/ml/*/metrics`, `GET /api/ml/{titanic|movielens}/figure/{name}` (EDA) | 공개 |
 | RAG | `POST /api/rag/upload`, `POST /api/rag/ask`, `GET/DELETE /api/rag/documents` | 로그인 / 삭제는 관리자 |
 | CNN·YOLO (8001) | `POST /api/cnn/classify?model=`, `POST /api/cnn/gradcam`, `POST /api/yolo/detect?model=&conf=`, `GET /api/*/models`, `POST /api/cv/warmup` | 공개 |
 | AI 추천 | `POST /api/recommend?task=cnn\|yolo` (+ 4개 모델 결과) | 로그인 |
@@ -195,6 +195,9 @@ cloudflared tunnel --url http://127.0.0.1:8502
 5-Fold CV에서 **XGBoost (Tuned)**가 FN+FP 27.6, FPR 0.1111, Recall 0.7749로 가장 좋아 선정. test 결과 **정확도 0.8493, 오분류 63건, FPR 0.1015**. 예시(3등석, 남성, 30세, Mr, S, Fare 10) → **사망, 생존 확률 10.0%**. SHAP에서 Title=Mr(−0.71), Fare(−0.53), Pclass=3(−0.48)이 사망 쪽으로 가장 크게 작용했습니다 (기준값 + SHAP 합 → 확률 10.0%로 일치).
 
 ![Titanic 모델 비교](docs/screenshots/v3_16_titanic_metrics.png)
+EDA(891명): 전체 생존율 38.4%, 여성 74.2% vs 남성 18.9%, 1등석 63.0% vs 3등석 24.2%, 0–12세 58.0%로 성별·객실 등급·나이가 생존에 큰 영향을 줬습니다. 이는 SHAP 결과(Title=Mr, Pclass=3)와도 맞습니다.
+
+![Titanic EDA](docs/screenshots/v3_28_titanic_eda.png)
 ![Titanic](docs/screenshots/v3_15_titanic_result.png)
 ![Titanic SHAP](docs/screenshots/v3_04_titanic_shap.png)
 

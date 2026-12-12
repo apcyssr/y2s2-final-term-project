@@ -31,6 +31,7 @@ from .movielens_predict import predict_like, load_movielens_metrics, GENRES
 
 FIG_DIR = Path(__file__).parent / "figures"
 FIG_NAMES = {"rating_dist", "liked_by_gender", "liked_by_age", "genre_mean"}
+TI_FIG_NAMES = {"ti_survived_count", "ti_survival_by_sex", "ti_survival_by_pclass", "ti_survival_by_age"}
 
 class MovieInput(BaseModel):
     gender: Literal["M", "F"]
@@ -54,5 +55,13 @@ def movielens_metrics():
 def movielens_figure(name: str):
     f = FIG_DIR / f"{name}.png"
     if name not in FIG_NAMES or not f.exists():
+        raise HTTPException(404, "figure not found")
+    return FileResponse(f)
+
+@router.get("/titanic/figure/{name}")
+def titanic_figure(name: str):
+    """Titanic EDA 그림 (eda_titanic.py) / กราฟ EDA ของ Titanic"""
+    f = FIG_DIR / f"{name}.png"
+    if name not in TI_FIG_NAMES or not f.exists():
         raise HTTPException(404, "figure not found")
     return FileResponse(f)
