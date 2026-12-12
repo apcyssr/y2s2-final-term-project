@@ -164,7 +164,7 @@ a.img-card:hover {{ transform: translateY(-6px); box-shadow: 0 16px 34px rgba(0,
 
 /* sample slide (가로 스크롤 + 호버 시 떠오름 / เลื่อนแนวนอน + ชี้แล้วลอย) */
 [class*="st-key-slide_"] {{ flex-direction: row !important; flex-wrap: nowrap !important;
-    overflow-x: auto; overflow-y: visible; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+    overflow-x: auto; overflow-y: visible; scroll-snap-type: x proximity; scroll-padding: 0 8px;
     gap: 14px !important; padding: 14px 8px 18px; scrollbar-width: thin; }}
 [class*="st-key-slide_"] > [data-testid="stLayoutWrapper"] {{ flex: 0 0 150px !important;
     width: 150px !important; min-width: 150px; scroll-snap-align: start; }}
@@ -188,6 +188,15 @@ a.img-card:hover {{ transform: translateY(-6px); box-shadow: 0 16px 34px rgba(0,
     width: 100%; height: 100%; opacity: 0; }}
 [class*="st-key-scard_"] [data-testid="stImageToolbar"],
 [class*="st-key-scard_"] [data-testid="StyledFullScreenButton"] {{ display: none; }}
+/* ‹ › 화살표 (JS가 추가) / ปุ่มลูกศร ‹ › (เพิ่มด้วย JS) */
+.sl-arrow {{ position: absolute; top: 50%; transform: translateY(-50%); z-index: 10;
+    width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+    background: #fff; color: #1D1B20; font-size: 1.6rem; line-height: 1; padding: 0 0 3px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.22); transition: opacity .2s, transform .2s; }}
+.sl-arrow:hover {{ background: {BLUE}; color: #fff; transform: translateY(-50%) scale(1.1); }}
+.sl-prev {{ left: -10px; }}
+.sl-next {{ right: -10px; }}
+.sl-hide {{ opacity: 0; pointer-events: none; }}
 .scard-label {{ text-align: center; font-weight: 600; font-size: .88rem; color: #1D1B20; }}
 
 /* 5. footer */
@@ -577,6 +586,60 @@ def _load_url(key: str):
         st.session_state[f"{key}_url_err"] = t("url_fail")
 
 
+SLIDE_JS = """
+<script>
+(function () {
+  const doc = window.parent.document;
+  function update(sl) {
+    const w = sl.parentElement, p = w.querySelector(':scope > .sl-prev'),
+          n = w.querySelector(':scope > .sl-next');
+    if (!p) return;
+    const max = sl.scrollWidth - sl.clientWidth;
+    p.classList.toggle('sl-hide', sl.scrollLeft <= 12);
+    n.classList.toggle('sl-hide', sl.scrollLeft >= max - 12);
+  }
+  function setup() {
+    doc.querySelectorAll('[class*="st-key-slide_"]').forEach(function (sl) {
+      const w = sl.parentElement;
+      if (!w.querySelector(':scope > .sl-arrow')) {          // ‹ › 버튼 / ปุ่มลูกศร
+        w.style.position = 'relative';
+        [['prev', '\u2039', -1], ['next', '\u203A', 1]].forEach(function (a) {
+          const b = doc.createElement('button');
+          b.type = 'button'; b.className = 'sl-arrow sl-' + a[0]; b.textContent = a[1];
+          b.onclick = function () {
+            sl.scrollBy({left: a[2] * sl.clientWidth * 0.8, behavior: 'smooth'});
+          };
+          w.appendChild(b);
+        });
+      }
+      if (!sl.dataset.slideReady) {                        // 마우스 휠 → 가로 / ล้อเมาส์ → แนวนอน
+        sl.dataset.slideReady = '1';
+        sl.addEventListener('wheel', function (e) {
+          if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+          const max = sl.scrollWidth - sl.clientWidth;
+          if ((e.deltaY < 0 && sl.scrollLeft > 0) || (e.deltaY > 0 && sl.scrollLeft < max)) {
+            e.preventDefault();
+            sl.scrollLeft += e.deltaY;
+          }
+        }, {passive: false});
+        sl.addEventListener('scroll', function () { update(sl); });
+      }
+      update(sl);
+    });
+  }
+  setup();
+  new MutationObserver(setup).observe(doc.body, {childList: true, subtree: true});
+})();
+</script>
+"""
+
+
+def slide_controls():
+    """슬라이드에 ‹ › 버튼 + 마우스 휠 스크롤 추가 / เพิ่มปุ่มลูกศรและเลื่อนด้วยล้อเมาส์"""
+    import streamlit.components.v1 as components
+    components.html(SLIDE_JS, height=0)
+
+
 def image_input(key: str, samples: list):
     """업로드 / 이미지 URL / 샘플 슬라이드 — 가장 마지막에 고른 것을 사용
     อัปโหลด / ลิงก์รูป / สไลด์ตัวอย่าง — ใช้อันที่เลือกล่าสุด"""
@@ -608,6 +671,7 @@ def image_input(key: str, samples: list):
                 st.button(t("use"), key=f"smp_{key}_{stem}",
                           on_click=lambda n=name: _set_source(key, SampleFile(n)))
 
+    slide_controls()
     if up:
         return up
     return src
