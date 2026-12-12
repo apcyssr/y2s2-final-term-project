@@ -23,6 +23,9 @@ app.include_router(auth.router)
 from .support import router as support_router, init_tables as init_support
 init_support()
 app.include_router(support_router)
+from .activity import router as activity_router, init_tables as init_activity
+init_activity()
+app.include_router(activity_router)
 
 from .ml.router import router as ml_router
 app.include_router(ml_router)
@@ -94,6 +97,22 @@ def retry(cid: str, bg: BackgroundTasks, user: dict = Depends(auth.current_user)
     return {"accepted": True}
 
 
+class RateIn(BaseModel):
+    value: int = Field(ge=-1, le=1)          # 1 = 👍, -1 = 👎, 0 = 취소 / ยกเลิก
+
+
+@app.post("/api/comments/{cid}/rate")
+def rate(cid: str, body: RateIn, user: dict = Depends(auth.current_user)):
+    """질문한 본인만 답변 평가 / เฉพาะเจ้าของคำถามให้คะแนนคำตอบได้"""
+    c = storage.get(cid)
+    if not c or c.get("user_id") != user["id"]:
+        raise HTTPException(404, "not found")
+    if c["status"] != "completed":
+        raise HTTPException(409, "답변이 아직 없습니다 / no reply yet")
+    storage.update(cid, rating=body.value or None)
+    return storage.get(cid)
+
+
 # --- admin only / เฉพาะแอดมิน ---
 class ReplyIn(BaseModel):
     reply: str = Field(min_length=1, max_length=4000)
@@ -105,7 +124,7 @@ def edit_reply(cid: str, body: ReplyIn, admin: dict = Depends(auth.require_admin
     if not storage.get(cid):
         raise HTTPException(404, "not found")
     storage.update(cid, reply=body.reply, status="completed", error=None,
-                   edited_by=admin["username"])
+                   edited_by=admin["username"], rating=None)   # 고쳤으니 평가 초기화 / แก้แล้วรีเซ็ตคะแนน
     return storage.get(cid)
 
 

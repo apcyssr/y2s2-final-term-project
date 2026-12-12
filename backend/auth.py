@@ -25,6 +25,7 @@ DB_PATH = Path(os.getenv("DB_PATH", ROOT / "data" / "app.db"))
 TOKEN_DAYS = 7
 PBKDF2_ROUNDS = 200_000
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,20}$")
+MAX_FAILS, LOCK_MINUTES = 5, 15        # 로그인 잠금 / ล็อกการเข้าสู่ระบบ
 
 _lock = threading.Lock()
 
@@ -59,6 +60,8 @@ def init_db():
         if "recovery_hash" not in cols:          # 복구 코드 칸 추가 / เพิ่มคอลัมน์รหัสกู้คืน
             c.execute("ALTER TABLE users ADD COLUMN recovery_hash TEXT")
         c.execute("""CREATE TABLE IF NOT EXISTS recover_attempts (
+            username TEXT NOT NULL, at TEXT NOT NULL)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS login_failures (
             username TEXT NOT NULL, at TEXT NOT NULL)""")
     _ensure_admin()
 
@@ -225,10 +228,26 @@ def change_password(body: ChangePwIn, user: dict = Depends(current_user)):
 
 @router.post("/api/auth/login")
 def login(body: Credentials):
+    name = body.username.strip()
+    since = (datetime.now() - timedelta(minutes=LOCK_MINUTES)).isoformat(timespec="seconds")
     with _conn() as c:
-        row = c.execute("SELECT * FROM users WHERE username=?", (body.username.strip(),)).fetchone()
+        fails = c.execute("SELECT at FROM login_failures WHERE username=? AND at > ? ORDER BY at",
+                          (name, since)).fetchall()
+        row = c.execute("SELECT * FROM users WHERE username=?", (name,)).fetchone()
+    if len(fails) >= MAX_FAILS:
+        # 5번 틀리면 15분 잠금 / ผิด 5 ครั้งล็อก 15 นาที
+        unlock = datetime.fromisoformat(fails[0]["at"]) + timedelta(minutes=LOCK_MINUTES)
+        mins = max(1, int((unlock - datetime.now()).total_seconds() // 60) + 1)
+        raise HTTPException(429, f"로그인 시도가 너무 많아요. {mins}분 후 다시 시도하세요 / "
+                                 f"too many failed logins, try again in {mins} min")
     if not row or not verify_password(body.password, row["pw_hash"]):
-        raise HTTPException(401, "아이디 또는 비밀번호가 틀렸습니다 / wrong username or password")
+        with _lock, _conn() as c:
+            c.execute("INSERT INTO login_failures VALUES (?,?)", (name, _now()))
+        left = MAX_FAILS - len(fails) - 1
+        raise HTTPException(401, f"아이디 또는 비밀번호가 틀렸습니다 (남은 횟수 {left}) / "
+                                 f"wrong username or password ({left} tries left)")
+    with _lock, _conn() as c:
+        c.execute("DELETE FROM login_failures WHERE username=?", (name,))
     token = _new_session(row["id"])
     return {"token": token, "user": get_user(row["id"])}
 

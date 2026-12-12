@@ -293,7 +293,7 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 [class*="st-key-hright"] [data-testid="stPopover"] > div > button:hover p {{ color: {BLUE}; }}
 
 /* 슬라이드 스크립트용 숨은 iframe / iframe ที่ซ่อนไว้สำหรับสคริปต์ */
-[data-testid="stElementContainer"]:has(> iframe[srcdoc*="sl-arrow"]),
+[data-testid="stElementContainer"]:has(iframe[srcdoc*="hub-hidden"]),
 [data-testid="stElementContainer"]:has(iframe[srcdoc*="sl-arrow"]) {{ height: 0 !important; overflow: hidden; margin: 0 !important; }}
 
 /* 5. footer */
@@ -440,6 +440,22 @@ table.htable tr.best td {{ font-weight: 700; color: {BLUE}; }}
 .stApp [class*="st-key-authright"] {{ align-items: flex-end; }}
 .stApp [class*="st-key-authcenter"] {{ align-items: center; margin-top: .4rem; }}
 .stApp [class*="st-key-authlink_contact"] button p {{ font-weight: 700; color: {BLUE}; }}
+/* 📊 막대 그래프 / กราฟแท่ง */
+.hb-row {{ display: grid; grid-template-columns: 7.5rem 1fr 2.5rem; align-items: center; gap: .6rem; margin: .45rem 0; }}
+.hb-lab {{ color: var(--text); font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.hb-bar {{ background: var(--soft); border-radius: 8px; height: 18px; overflow: hidden; }}
+.hb-bar > div {{ background: {BLUE}; height: 100%; border-radius: 8px; }}
+.hb-val {{ text-align: right; font-weight: 700; color: var(--text); }}
+.vb {{ display: flex; align-items: flex-end; gap: 4px; height: 190px; padding-top: .4rem; }}
+.vb-col {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }}
+.vb-bar {{ width: 100%; background: #2EB35C; border-radius: 6px 6px 0 0; }}
+.vb-val {{ font-size: .75rem; font-weight: 700; color: var(--text); }}
+.vb-lab {{ font-size: .62rem; color: var(--muted); margin-top: 3px; white-space: nowrap; }}
+/* 👍👎 */
+[class*="st-key-rate_"] {{ flex-direction: row !important; align-items: center; gap: .5rem !important; }}
+[class*="st-key-rate_"] > div {{ flex: 0 0 auto !important; width: auto !important; }}
+[class*="st-key-rt"] button {{ border-radius: 20px !important; padding: .1rem .8rem !important; min-height: 0; }}
+[class*="st-key-rt"][class*="_on_"] button {{ background: {BLUE} !important; }}
 .theme-title {{ font-size: 1.3rem; font-weight: 800; margin: 0 0 .6rem; color: var(--text); }}
 </style>"""
 
@@ -721,6 +737,25 @@ TEXT = {
     "change_pw": ["🔒 Change password", "🔒 비밀번호 변경", "🔒 เปลี่ยนรหัสผ่าน"],
     "cur_pw": ["Current password", "현재 비밀번호", "รหัสผ่านปัจจุบัน"],
     "new_pw": ["New password (6+ characters)", "새 비밀번호 (6자 이상)", "รหัสผ่านใหม่ (6 ตัวขึ้นไป)"],
+    "rate_q": ["Was this answer helpful?", "답변이 도움이 되었나요?", "คำตอบนี้มีประโยชน์ไหม?"],
+    "user_rating": ["User rating", "사용자 평가", "คะแนนจากผู้ใช้"],
+    "ratings": ["Ratings", "답변 평가", "คะแนนคำตอบ"],
+    "usage_chart": ["📊 Usage by module", "📊 모듈별 사용량", "📊 การใช้งานแต่ละโมดูล"],
+    "signup_chart": ["📈 Sign-ups per day (14 days)", "📈 일별 가입자 (14일)", "📈 คนสมัครต่อวัน (14 วัน)"],
+    "low_rated": ["👎 Low-rated answers", "👎 낮은 평가 답변", "👎 คำตอบที่ได้คะแนนต่ำ"],
+    "low_rated_none": ["No 👎 answers. Editing an answer clears its rating.",
+                       "👎 받은 답변이 없어요. 답변을 고치면 평가가 초기화돼요.",
+                       "ไม่มีคำตอบที่ได้ 👎 ถ้าแก้คำตอบ คะแนนจะถูกรีเซ็ต"],
+    "export_csv": ["📥 Download Q&A (CSV)", "📥 Q&A 다운로드 (CSV)", "📥 ดาวน์โหลด Q&A (CSV)"],
+    "my_history": ["🕘 My history", "🕘 내 기록", "🕘 ประวัติของฉัน"],
+    "history_sub": ["Your past CNN, YOLO, ML and RAG results", "지금까지의 CNN·YOLO·ML·RAG 결과",
+                    "ผล CNN, YOLO, ML และ RAG ที่ผ่านมา"],
+    "all": ["All", "전체", "ทั้งหมด"],
+    "module": ["Module", "모듈", "โมดูล"],
+    "clear_history": ["🗑️ Clear history", "🗑️ 기록 지우기", "🗑️ ล้างประวัติ"],
+    "history_empty": ["No history yet. Try a module and your results will show up here.",
+                      "아직 기록이 없어요. 모듈을 사용하면 결과가 여기에 쌓여요.",
+                      "ยังไม่มีประวัติ ลองใช้โมดูลแล้วผลจะแสดงที่นี่"],
     "contact_guest": ["💬 Contact admin (no login needed)", "💬 관리자 문의 (로그인 없이 가능)",
                       "💬 ติดต่อแอดมิน (ไม่ต้องล็อกอิน)"],
     "your_code": ["Your chat code:", "내 문의 코드:", "รหัสแชทของคุณ:"],
@@ -828,6 +863,34 @@ with st.spinner(t("backend_starting")):
 if not _ready:
     st.warning(t("backend_not_ready"))
 
+# ---------------------------------------------------------------------------
+# 🍪 로그인 유지 (쿠키, 7일) — 새로고침해도 다시 로그인하지 않음
+# 🍪 จำการล็อกอิน (cookie 7 วัน) — รีเฟรชแล้วไม่ต้องล็อกอินใหม่
+# ---------------------------------------------------------------------------
+COOKIE = "hub_token"
+COOKIE_DAYS = 7
+
+
+def _cookie_js(value: str, max_age: int) -> str:
+    return (f"<script>window.parent.document.cookie = '{COOKIE}={value}; path=/; "
+            f"max-age={max_age}; SameSite=Lax';</script>")
+
+
+if (not st.session_state.get("token") and not st.session_state.get("logged_out")
+        and not st.session_state.get("cookie_checked")):
+    st.session_state.cookie_checked = True
+    try:
+        _tok = st.context.cookies.get(COOKIE)
+    except Exception:
+        _tok = None
+    if _tok:
+        try:
+            _r = requests.get(API + "/api/auth/me", headers={"Authorization": f"Bearer {_tok}"}, timeout=5)
+            if _r.ok:
+                st.session_state.token, st.session_state.user = _tok, _r.json()
+        except Exception:
+            pass
+
 
 def auth_headers() -> dict:
     tok = st.session_state.get("token")
@@ -862,7 +925,8 @@ def call(method, path, timeout=10, base=None, quiet=False, **kw):
 # ---------------------------------------------------------------------------
 # Navigation — URL ?page=...&lang=... 로 유지
 # ---------------------------------------------------------------------------
-PAGES = ["home", "auto_reply", "ml", "ml_titanic", "ml_movielens", "cnn", "yolo", "rag", "admin", "support"]
+PAGES = ["home", "auto_reply", "ml", "ml_titanic", "ml_movielens", "cnn", "yolo", "rag", "admin", "support",
+         "history"]
 
 if "page" not in st.session_state:
     qp = st.query_params.get("page", "home")
@@ -1071,13 +1135,19 @@ SLIDE_JS = """
 """
 
 
-def slide_controls():
-    """슬라이드에 ‹ › 버튼 + 마우스 휠 스크롤 추가 / เพิ่มปุ่มลูกศรและเลื่อนด้วยล้อเมาส์"""
+def run_js(html_code: str):
+    """보이지 않는 iframe에서 JS 실행 / รัน JS ใน iframe ที่ซ่อนไว้"""
+    html_code = "<!--hub-hidden-->" + html_code
     if hasattr(st, "iframe"):            # 새 Streamlit / Streamlit รุ่นใหม่
-        st.iframe(SLIDE_JS, height=1)
+        st.iframe(html_code, height=1)
     else:                                # 예전 Streamlit / รุ่นเก่า
         import streamlit.components.v1 as components
-        components.html(SLIDE_JS, height=0)
+        components.html(html_code, height=0)
+
+
+def slide_controls():
+    """슬라이드에 ‹ › 버튼 + 마우스 휠 스크롤 추가 / เพิ่มปุ่มลูกศรและเลื่อนด้วยล้อเมาส์"""
+    run_js(SLIDE_JS)
 
 
 def image_input(key: str, samples: list):
@@ -1132,6 +1202,31 @@ def _recommend(key: str, task: str, up):
 
 def _use_model(key: str, model_id: str):
     st.session_state[f"{key}_model"] = model_id
+
+
+def _thumb_b64(data: bytes, size: int = 200) -> str:
+    """기록용 작은 썸네일 / รูปย่อสำหรับประวัติ"""
+    try:
+        from io import BytesIO
+        from PIL import Image
+        im = Image.open(BytesIO(data)).convert("RGB")
+        im.thumbnail((size, size))
+        buf = BytesIO()
+        im.save(buf, "JPEG", quality=70)
+        return base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        return ""
+
+
+def record(module: str, summary: str, model: str = "", input_name: str = "", image: bytes = None):
+    """🕘 내 기록에 저장 (실패해도 화면은 그대로) / บันทึกลงประวัติ (ถ้าพลาดก็ไม่กระทบหน้า)"""
+    call("POST", "/api/history", quiet=True,
+         json={"module": module, "model": model, "input_name": input_name[:300],
+               "summary": summary[:600], "thumb": _thumb_b64(image) if image else ""})
+
+
+def model_name(task: str, mid: str) -> str:
+    return next((m["name"] for m in CATALOG[task] if m["id"] == mid), mid)
 
 
 def model_help(task: str, model_id: str, text_key: str) -> str:
@@ -1259,6 +1354,8 @@ def logout():
     call("POST", "/api/auth/logout", quiet=True)
     for k in ("token", "user", "cnn_res", "yolo_res"):
         st.session_state.pop(k, None)
+    st.session_state.logged_out = True          # 이 탭에서는 쿠키로 자동 로그인 안 함
+    st.session_state.cookie_action = "clear"
     go("home")
 
 
@@ -1296,6 +1393,7 @@ def user_menu():
             st.button(t("admin_page"), key="menu_admin", on_click=go, args=("admin",))
         else:
             st.button(t("contact_admin"), key="menu_support", on_click=go, args=("support",))
+        st.button(t("my_history"), key="menu_history", on_click=go, args=("history",))
         with st.expander(t("change_pw")):
             with st.form("chpw_form", border=False, clear_on_submit=True):
                 old = st.text_input(t("cur_pw"), type="password", key="chpw_old")
@@ -1467,6 +1565,10 @@ def settings_box():
                     st.success(t("saved"))
 
 
+def _rate(cid: str, value: int):
+    call("POST", f"/api/comments/{cid}/rate", json={"value": value})
+
+
 def comment_card(d: dict):
     cid = d["comment_id"]
     with st.container(key=f"card_c_{cid}"):
@@ -1483,6 +1585,18 @@ def comment_card(d: dict):
                     f'{edited}</div>', unsafe_allow_html=True)
         if d["error"]:
             st.error(d["error"])
+        rating = d.get("rating")
+        mine = d.get("user_id") == (st.session_state.get("user") or {}).get("id")
+        if d["status"] == "completed" and d.get("reply") and mine:
+            # 👍👎 답변 평가 (질문한 본인) / ให้คะแนนคำตอบ (เจ้าของคำถาม)
+            with st.container(key=f"rate_{cid}"):
+                st.markdown(f'<span class="muted">{t("rate_q")}</span>', unsafe_allow_html=True)
+                for v, icon in ((1, "👍"), (-1, "👎")):
+                    on = "_on" if rating == v else ""
+                    st.button(icon, key=f"rt{v}{on}_{cid}", on_click=_rate, args=(cid, 0 if rating == v else v))
+        elif rating:
+            st.markdown(f'<span class="muted">{t("user_rating")}: {"👍" if rating == 1 else "👎"}</span>',
+                        unsafe_allow_html=True)
         b2, b3, b1, _ = st.columns([1.7, 1.2, 1.2, 4])
         if d["error"] or d["status"] == "failed":
             if b1.button(t("retry"), key="r" + cid):
@@ -1547,6 +1661,10 @@ def page_titanic():
             "pclass": pclass, "sex": sex, "age": age, "sibsp": sibsp,
             "parch": parch, "fare": fare, "embarked": embarked, "title": title_})
         if res:
+            record("titanic", f'{"survived" if res["survived"] else "not survived"} · '
+                              f'{res["probability"] * 100:.1f}%', "XGBoost (Tuned)",
+                   f"Pclass {pclass}, {sex}, age {age:g}, SibSp {sibsp}, Parch {parch}, "
+                   f"fare {fare:g}, {embarked}, {title_}")
             result_card("ti_res", t("pred_result"),
                         t("survived") if res["survived"] else t("not_survived"),
                         prob_text(res["probability"]))
@@ -1600,6 +1718,9 @@ def page_movielens():
                 "gender": mv_gender, "age": mv_age, "occupation": mv_occ,
                 "genres": mv_genres, "year": mv_year})
             if res:
+                record("movielens", f'{"liked" if res["liked"] else "not liked"} · '
+                                    f'{res["probability"] * 100:.1f}%', str((mm or {}).get("model_name", "")),
+                       f"{mv_gender}, age {AGES[mv_age]}, {OCCS[mv_occ]}, {'/'.join(mv_genres)}, {mv_year}")
                 result_card("mv_res", t("pred_result"),
                             t("liked") if res["liked"] else t("not_liked"),
                             prob_text(res["probability"]))
@@ -1620,6 +1741,10 @@ def page_cnn():
                                params={"model": model},
                                files={"file": (up.name, up.getvalue(), up.type)})
                 st.session_state.cnn_res = ((up.name, model), res) if res else None
+                if res:
+                    record("cnn", f'{res["label"]} · dog {res["dog_prob"] * 100:.1f}% · '
+                                  f'cat {res["cat_prob"] * 100:.1f}%', model_name("cnn", model), up.name,
+                           up.getvalue())
     with right:
         sec(t("prediction"))
         if up:   # 선택한 이미지를 결과 위에 표시 / แสดงรูปที่เลือกไว้เหนือผลทำนาย
@@ -1661,6 +1786,10 @@ def page_yolo():
                                params={"conf": conf, "model": model},
                                files={"file": (yup.name, yup.getvalue(), yup.type)})
                 st.session_state.yolo_res = ((yup.name, model), res) if res else None
+                if res:
+                    objs = ", ".join(f"{k} ×{v}" for k, v in res["summary"].items()) or "0"
+                    record("yolo", f'{res["count"]} objects · {objs} · conf {conf}', model_name("yolo", model),
+                           yup.name, base64.b64decode(res["image_base64"]))
     saved = st.session_state.get("yolo_res")
     res = saved[1] if (yup and saved and saved[0] == (yup.name, model)) else None
     with right:
@@ -1747,6 +1876,7 @@ def page_rag():
             with st.spinner(t("answering")):
                 res = call("POST", "/api/rag/ask", timeout=90, json={"question": q, "k": k})
             if res:
+                record("rag", str(res["answer"])[:300], "Gemini", q)
                 sec(t("answer"))
                 with st.container(key="card_rag"):
                     st.markdown(f"**{html.escape(q)}**")
@@ -1766,6 +1896,8 @@ def _do_auth(kind: str, username: str, password: str):
     if res:
         st.session_state.token = res["token"]
         st.session_state.user = res["user"]
+        st.session_state.pop("logged_out", None)
+        st.session_state.cookie_action = "set"
         if res.get("recovery_code"):                 # 회원가입 직후 한 번만 / แสดงครั้งเดียวหลังสมัคร
             st.session_state.recovery_notice = res["recovery_code"]
         st.session_state.pop("auth_msg", None)
@@ -1993,6 +2125,76 @@ def admin_inbox():
                 st.rerun()
 
 
+def hbar_chart(items):
+    """가로 막대 그래프 (테마 색 사용) / กราฟแท่งแนวนอน (ใช้สีตามธีม)"""
+    top = max([v for _, v in items] + [1])
+    rows = "".join(
+        f'<div class="hb-row"><div class="hb-lab">{html.escape(str(k))}</div>'
+        f'<div class="hb-bar"><div style="width:{v / top * 100:.1f}%"></div></div>'
+        f'<div class="hb-val">{v}</div></div>' for k, v in items)
+    st.markdown(f'<div class="hb">{rows}</div>', unsafe_allow_html=True)
+
+
+def vbar_chart(items):
+    """세로 막대 그래프 (날짜별) / กราฟแท่งแนวตั้ง (รายวัน)"""
+    top = max([v for _, v in items] + [1])
+    cols = "".join(
+        f'<div class="vb-col" title="{html.escape(k)}: {v}"><div class="vb-val">{v or ""}</div>'
+        f'<div class="vb-bar" style="height:{max(v / top * 100, 2 if v else 0):.1f}%"></div>'
+        f'<div class="vb-lab">{html.escape(k)}</div></div>' for k, v in items)
+    st.markdown(f'<div class="vb">{cols}</div>', unsafe_allow_html=True)
+
+
+def comments_csv(comments) -> bytes:
+    """📥 Q&A CSV (엑셀에서 한글·태국어 안 깨지게 utf-8-sig) / ไฟล์ CSV เปิดใน Excel ได้"""
+    import csv
+    import io
+    cols = ["received_at", "author", "content", "reply", "status", "rating", "edited_by", "comment_id"]
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore")
+    w.writeheader()
+    for c in comments:
+        w.writerow({k: c.get(k) for k in cols})
+    return buf.getvalue().encode("utf-8-sig")
+
+
+HIST_ICON = {"cnn": "🐾", "yolo": "🎯", "titanic": "🚢", "movielens": "🎬", "rag": "📄"}
+
+
+def page_history():
+    """🕘 내 기록 / ประวัติของฉัน"""
+    top_bar()
+    st.markdown(
+        f'<div class="ph"><div class="ph-icon" style="background:#6750A41F;font-size:2rem">🕘</div><div>'
+        f'<div class="ph-title">{html.escape(t("my_history")[2:])}</div>'
+        f'<div class="ph-desc">{html.escape(t("history_sub"))}</div></div></div>', unsafe_allow_html=True)
+    opts = ["", "cnn", "yolo", "titanic", "movielens", "rag"]
+    names = {"": t("all"), "cnn": "CNN", "yolo": "YOLO", "titanic": "Titanic", "movielens": "MovieLens",
+             "rag": "RAG"}
+    c1, _, c3 = st.columns([2, 3, 1.4], vertical_alignment="bottom")
+    mod = c1.selectbox(t("module"), opts, format_func=names.get, key="hist_mod")
+    rows = call("GET", "/api/history", params={"module": mod}) or []
+    with c3.popover(t("clear_history"), disabled=not rows):
+        if st.button(t("confirm_delete"), key="hist_clear", type="primary"):
+            call("DELETE", "/api/history")
+            st.rerun()
+    if not rows:
+        st.info(t("history_empty"))
+        return
+    for h in rows:
+        with st.container(key=f"card_h_{h['id']}"):
+            a, b = st.columns([1, 4]) if h.get("thumb") else (None, st.container())
+            if a is not None:
+                a.image(base64.b64decode(h["thumb"]))
+            b.markdown(f'<div class="muted">{HIST_ICON.get(h["module"], "•")} <b>{names.get(h["module"])}</b> · '
+                       f'{html.escape(h["created_at"][:16].replace("T", " "))}'
+                       f'{" · " + html.escape(h["model"]) if h.get("model") else ""}</div>'
+                       f'<div style="font-size:1.15rem;font-weight:700;margin:.2rem 0">'
+                       f'{html.escape(h["summary"])}</div>'
+                       f'<div class="muted">{html.escape(h.get("input_name") or "")}</div>',
+                       unsafe_allow_html=True)
+
+
 def page_admin():
     """관리자 대시보드 / แดชบอร์ดแอดมิน"""
     top_bar()
@@ -2007,12 +2209,39 @@ def page_admin():
     users = call("GET", "/api/admin/users") or []
     comments = call("GET", "/api/comments") or []
     docs = (call("GET", "/api/rag/documents") or {}).get("documents", [])
-    m = st.columns(5)
+    stats = call("GET", "/api/admin/stats", params={"days": 14}) or {}
+    m = st.columns(6)
     m[0].metric(t("users"), len(users))
     m[1].metric(t("role_admin"), sum(u["role"] == "admin" for u in users))
     m[2].metric(t("questions"), len(comments))
     m[3].metric(t("failed"), sum(c["status"] == "failed" for c in comments))
     m[4].metric(t("documents"), len(docs))
+    r = stats.get("ratings", {})
+    m[5].metric(f'{t("ratings")} 👍 / 👎', f'{r.get("up", 0)} / {r.get("down", 0)}')
+
+    # 📊 그래프 / กราฟ
+    if stats:
+        c1, c2 = st.columns(2, gap="large")
+        with c1:
+            sec(t("usage_chart"))
+            with st.container(key="card_usage"):
+                names = {"auto_reply": t("n_auto_reply"), "titanic": "Titanic", "movielens": "MovieLens",
+                         "cnn": "CNN", "yolo": "YOLO", "rag": "RAG"}
+                hbar_chart([(names.get(k, k), v) for k, v in
+                            sorted(stats["usage"].items(), key=lambda x: -x[1])])
+        with c2:
+            sec(t("signup_chart"))
+            with st.container(key="card_signups"):
+                vbar_chart([(x["date"][5:], x["count"]) for x in stats["signups"]])
+
+    # 👎 낮은 평가 답변 → 바로 수정 / คำตอบคะแนนต่ำ → แก้ได้ทันที
+    low = [c for c in comments if c.get("rating") == -1]
+    sec(f'{t("low_rated")} ({len(low)})')
+    if low:
+        for d in reversed(low):
+            comment_card(d)
+    else:
+        st.caption(t("low_rated_none"))
 
     # 사용자 관리 / จัดการผู้ใช้
     sec(t("users"))
@@ -2053,6 +2282,9 @@ def page_admin():
     # 질문·문서 일괄 관리 / จัดการคำถามและเอกสาร
     sec(t("manage_q"))
     a, b, _ = st.columns([2, 2, 3])
+    with st.container():
+        st.download_button(t("export_csv"), comments_csv(comments), file_name="qa_export.csv",
+                           mime="text/csv", key="dl_csv", disabled=not comments)
     with a.popover(t("delete_all_q")):
         if st.button(t("confirm_delete"), key="qdel_all", type="primary"):
             call("DELETE", "/api/comments")
@@ -2068,7 +2300,13 @@ ROUTES = {
     "home": page_home, "auto_reply": page_auto_reply, "ml": page_ml,
     "ml_titanic": page_titanic, "ml_movielens": page_movielens,
     "cnn": page_cnn, "yolo": page_yolo, "rag": page_rag, "admin": page_admin, "support": page_support,
+    "history": page_history,
 }
+_ca = st.session_state.pop("cookie_action", None)
+if _ca == "set" and st.session_state.get("token"):
+    run_js(_cookie_js(st.session_state.token, COOKIE_DAYS * 86400))
+elif _ca == "clear":
+    run_js(_cookie_js("", 0))
 if not st.session_state.get("token"):
     page_login()                      # 로그인 전에는 로그인 화면만 / ยังไม่ล็อกอิน → หน้าล็อกอิน
 else:
