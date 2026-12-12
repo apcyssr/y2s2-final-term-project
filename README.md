@@ -179,3 +179,9 @@ pydata-book의 두 번째 데이터셋으로 MovieLens를 사용해 평점 4 이
 - 클래스 이름 번역은 COCO 80개와 ImageNet 개·고양이 123개만 제공합니다. 나머지 ImageNet 클래스는 영어로 표시됩니다.
 - YOLO 결과 이미지 위의 박스 글자는 백엔드가 그리므로 영어로 표시됩니다.
 - 카드 이미지(`frontend/assets/`)는 수업 시연용으로만 사용합니다. 파일이 없으면 그라데이션 색으로 표시됩니다.
+
+## 🔐 Login & Admin / 로그인·관리자 / ล็อกอินและแอดมิน
+- 회원가입·로그인 후 모든 모듈 사용 가능 (SQLite `data/app.db`, PBKDF2 비밀번호 해시, Bearer 토큰 7일)
+- 질문 작성자 = 가입한 아이디, 질문 ID = 서버에서 생성한 `uuid4`
+- 관리자 계정은 환경변수 / Streamlit Secrets 의 `ADMIN_USERNAME`, `ADMIN_PASSWORD` 로 자동 생성
+- 관리자 기능: 사용자 권한 변경·삭제, 답변 직접 수정, 질문 삭제, 자동 답장 설정, RAG 문서 전체 삭제

@@ -1,7 +1,8 @@
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from . import service
+from .. import auth
 
 router = APIRouter(prefix="/api/rag", tags=["rag"])
 MAX_BYTES = 5 * 1024 * 1024
@@ -13,7 +14,7 @@ class Ask(BaseModel):
 
 
 @router.post("/upload")
-def upload(file: UploadFile = File(...)):
+def upload(file: UploadFile = File(...), _: dict = Depends(auth.current_user)):
     name = file.filename or "document"
     if not name.lower().endswith((".pdf", ".txt", ".md")):
         raise HTTPException(415, "PDF/TXT/MD만 가능합니다 / PDF, TXT, MD only")
@@ -30,18 +31,18 @@ def upload(file: UploadFile = File(...)):
 
 
 @router.get("/documents")
-def documents():
+def documents(_: dict = Depends(auth.current_user)):
     return {"documents": service.list_documents()}
 
 
 @router.delete("/documents")
-def reset():
+def reset(_: dict = Depends(auth.require_admin)):     # 관리자만 / เฉพาะแอดมิน
     service.reset()
     return {"ok": True}
 
 
 @router.post("/ask")
-def ask(body: Ask):
+def ask(body: Ask, _: dict = Depends(auth.current_user)):
     try:
         return service.ask(body.question, body.k)
     except Exception as e:

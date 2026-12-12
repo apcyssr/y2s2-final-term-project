@@ -92,7 +92,8 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 /* secondary button = 연보라 칩 / ชิปสีม่วงอ่อน */
 .stButton > button[kind="secondary"] {{ background: {CIRCLE}; border: none;
     border-radius: 20px; color: #49454F; font-weight: 500; }}
-[class*="st-key-btn_"] button, [class*="st-key-smp_"] button {{ width: 100%; }}
+[class*="st-key-btn_"] button, [class*="st-key-smp_"] button,
+[class*="st-key-menu_"] button, [data-testid="stPopover"] > div > button {{ width: 100%; }}
 
 /* inputs = 회색 둥근 칸 / ช่องกรอกสีเทาขอบมน */
 [data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
@@ -156,11 +157,12 @@ header[data-testid="stHeader"] {{ background: transparent; }}
     font-size: .8rem; font-weight: 600; }}
 
 /* ML image cards (clickable) */
-a.img-card {{ display: flex; align-items: center; justify-content: center; height: 300px;
+.img-card {{ display: flex; align-items: center; justify-content: center; height: 300px;
     border-radius: 40px; background-size: cover !important; background-position: center !important;
     color: #fff !important; font-size: 3rem; font-weight: 700; text-decoration: none !important;
     text-shadow: 0 2px 12px rgba(0,0,0,.45); transition: transform .18s, box-shadow .18s; }}
-a.img-card:hover {{ transform: translateY(-6px); box-shadow: 0 16px 34px rgba(0,0,0,.25); }}
+[class*="st-key-mlcard_"] {{ position: relative; }}
+[class*="st-key-mlcard_"]:hover .img-card {{ transform: translateY(-6px); box-shadow: 0 16px 34px rgba(0,0,0,.25); }}
 
 /* sample slide (가로 스크롤 + 호버 시 떠오름 / เลื่อนแนวนอน + ชี้แล้วลอย) */
 [class*="st-key-slide_"] {{ flex-direction: row !important; flex-wrap: nowrap !important;
@@ -198,6 +200,19 @@ a.img-card:hover {{ transform: translateY(-6px); box-shadow: 0 16px 34px rgba(0,
 .sl-next {{ right: -10px; }}
 .sl-hide {{ opacity: 0; pointer-events: none; }}
 .scard-label {{ text-align: center; font-weight: 600; font-size: .88rem; color: #1D1B20; }}
+
+[class*="st-key-mlcard_"] [data-testid="stElementContainer"]:has(.stButton) {{
+    position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; z-index: 3; }}
+[class*="st-key-mlcard_"] .stButton, [class*="st-key-mlcard_"] .stButton button {{
+    width: 100%; height: 100%; opacity: 0; cursor: pointer; }}
+
+/* login + user chip */
+.role-badge {{ display: inline-block; border-radius: 10px; padding: 1px 9px; font-size: .78rem;
+    font-weight: 700; margin-left: 6px; vertical-align: middle; }}
+.role-admin {{ background: #E5484D1F; color: #E5484D; }}
+.role-user {{ background: #0088FF1F; color: #0088FF; }}
+[class*="st-key-login_box"] {{ max-width: 460px; margin: 0 auto; background: #fff; border-radius: 30px;
+    padding: 1.6rem 2rem; box-shadow: 0 0 20px rgba(0,0,0,.15); }}
 
 /* 5. footer */
 .footer {{ margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid #ECE6F0;
@@ -355,6 +370,50 @@ TEXT = {
     "answer": ["Answer", "답변", "คำตอบ"],
     "sources": ["Sources", "출처", "แหล่งอ้างอิง"],
     "source_chunks": ["Source chunks", "근거 조각", "ชิ้นที่ใช้อ้างอิง"],
+    # auth (로그인 / ล็อกอิน)
+    "login": ["Log in", "로그인", "เข้าสู่ระบบ"],
+    "register": ["Sign up", "회원가입", "สมัครสมาชิก"],
+    "logout": ["Log out", "로그아웃", "ออกจากระบบ"],
+    "username": ["User ID", "아이디", "ไอดีผู้ใช้"],
+    "username_help": ["3–20 letters, numbers or _", "영문·숫자·_ 3~20자", "ตัวอักษร ตัวเลข หรือ _ 3–20 ตัว"],
+    "password": ["Password", "비밀번호", "รหัสผ่าน"],
+    "password2": ["Confirm password", "비밀번호 확인", "ยืนยันรหัสผ่าน"],
+    "pw_help": ["At least 6 characters", "6자 이상", "อย่างน้อย 6 ตัวอักษร"],
+    "pw_mismatch": ["Passwords do not match", "비밀번호가 일치하지 않습니다", "รหัสผ่านไม่ตรงกัน"],
+    "login_sub": ["Log in to try the AI modules", "로그인하고 AI 모듈을 체험하세요",
+                  "เข้าสู่ระบบเพื่อทดลองโมดูล AI"],
+    "welcome": ["Welcome", "환영합니다", "ยินดีต้อนรับ"],
+    "session_expired": ["Your session expired. Please log in again.", "세션이 만료되었습니다. 다시 로그인하세요.",
+                        "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่"],
+    "role_admin": ["Admin", "관리자", "แอดมิน"],
+    "role_user": ["User", "일반 사용자", "ผู้ใช้ทั่วไป"],
+    "admin_page": ["🛡️ Admin", "🛡️ 관리자", "🛡️ แอดมิน"],
+    "asking_as": ["Asking as", "작성자", "ถามในชื่อ"],
+    "id_auto": ["Question ID is created automatically", "질문 ID는 자동으로 만들어집니다",
+                "รหัสคำถามสร้างให้อัตโนมัติ"],
+    "my_questions": ["My questions", "내 질문", "คำถามของฉัน"],
+    "all_questions": ["All questions (admin)", "전체 질문 (관리자)", "คำถามทั้งหมด (แอดมิน)"],
+    "edit_reply": ["✏️ Edit reply", "✏️ 답변 수정", "✏️ แก้คำตอบ"],
+    "edited_by": ["edited by", "수정:", "แก้โดย"],
+    "delete": ["🗑️ Delete", "🗑️ 삭제", "🗑️ ลบ"],
+    "deleted": ["Deleted", "삭제됨", "ลบแล้ว"],
+    "delete_all_q": ["🗑️ Delete all questions", "🗑️ 질문 전체 삭제", "🗑️ ลบคำถามทั้งหมด"],
+    "confirm_delete": ["Yes, delete", "네, 삭제합니다", "ใช่ ลบเลย"],
+    "admin_title": ["Admin Dashboard", "관리자 대시보드", "แดชบอร์ดแอดมิน"],
+    "admin_sub": ["Manage users, replies and settings", "사용자·답변·설정 관리",
+                  "จัดการผู้ใช้ คำตอบ และการตั้งค่า"],
+    "users": ["Users", "사용자", "ผู้ใช้"],
+    "questions": ["Questions", "질문", "คำถาม"],
+    "documents": ["Documents", "문서", "เอกสาร"],
+    "role": ["Role", "권한", "สิทธิ์"],
+    "joined": ["Joined", "가입일", "วันที่สมัคร"],
+    "last_login": ["Last login", "최근 로그인", "เข้าสู่ระบบล่าสุด"],
+    "make_admin": ["⬆️ Make admin", "⬆️ 관리자로", "⬆️ ตั้งเป็นแอดมิน"],
+    "make_user": ["⬇️ Make user", "⬇️ 일반으로", "⬇️ ตั้งเป็นผู้ใช้"],
+    "you": ["(you)", "(나)", "(คุณ)"],
+    "manage_q": ["Manage questions", "질문 관리", "จัดการคำถาม"],
+    "manage_rag": ["RAG documents", "RAG 문서", "เอกสาร RAG"],
+    "admin_only": ["Admins only", "관리자만 볼 수 있습니다", "เฉพาะแอดมิน"],
     # samples (데모용 샘플 / ไฟล์ตัวอย่างสำหรับสาธิต)
     "or_sample": ["…or try a sample", "…또는 샘플로 체험하기", "…หรือลองใช้ไฟล์ตัวอย่าง"],
     "use": ["Use", "사용", "ใช้"],
@@ -405,18 +464,30 @@ if not _ready:
     st.warning(t("backend_not_ready"))
 
 
-def call(method, path, timeout=10, base=None, **kw):
+def auth_headers() -> dict:
+    tok = st.session_state.get("token")
+    return {"Authorization": f"Bearer {tok}"} if tok else {}
+
+
+def call(method, path, timeout=10, base=None, quiet=False, **kw):
     try:
-        r = requests.request(method, (base or API) + path, timeout=timeout, **kw)
+        r = requests.request(method, (base or API) + path, timeout=timeout,
+                             headers=auth_headers(), **kw)
         r.raise_for_status()
         return r.json()
     except requests.HTTPError as e:
+        if e.response.status_code == 401 and st.session_state.get("token"):
+            st.session_state.pop("token", None)      # 세션 만료 → 로그인 화면 / หมดอายุ → หน้าล็อกอิน
+            st.session_state.pop("user", None)
+            st.session_state.auth_msg = t("session_expired")
+            st.rerun()
         detail = ""
         try:
             detail = e.response.json().get("detail", "")
         except Exception:
             detail = e.response.text[:300]
-        st.error(f"{t('req_failed')} ({e.response.status_code}): {detail}")
+        if not quiet:
+            st.error(f"{t('req_failed')} ({e.response.status_code}): {detail}")
         return None
     except Exception as e:
         st.error(f"{t('conn_failed')}: {e}")
@@ -426,7 +497,7 @@ def call(method, path, timeout=10, base=None, **kw):
 # ---------------------------------------------------------------------------
 # Navigation — URL ?page=...&lang=... 로 유지
 # ---------------------------------------------------------------------------
-PAGES = ["home", "auto_reply", "ml", "ml_titanic", "ml_movielens", "cnn", "yolo", "rag"]
+PAGES = ["home", "auto_reply", "ml", "ml_titanic", "ml_movielens", "cnn", "yolo", "rag", "admin"]
 
 if "page" not in st.session_state:
     qp = st.query_params.get("page", "home")
@@ -685,13 +756,15 @@ def icon_html(key: str, size: int, color: str) -> str:
 
 
 def link_card(page: str, label: str, img: str, fallback: str):
-    """클릭하면 해당 페이지로 이동하는 이미지 카드 / การ์ดรูปภาพที่กดแล้วไปหน้านั้น"""
+    """클릭하면 해당 페이지로 이동하는 이미지 카드 (새로고침 없이 → 로그인 유지)
+    การ์ดรูปภาพที่กดแล้วไปหน้านั้น (ไม่รีโหลดหน้า → ยังล็อกอินอยู่)"""
     uri = img_uri(img)
     bg = (f"background-image:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.45)),url('{uri}')"
           if uri else f"background:{fallback}")
-    href = f"?page={page}&lang={st.session_state.lang}"
-    st.markdown(f'<a class="img-card" href="{href}" target="_self" style="{bg}">'
-                f'{html.escape(label)}</a>', unsafe_allow_html=True)
+    with st.container(key=f"mlcard_{page}"):
+        st.markdown(f'<div class="img-card" style="{bg}">{html.escape(label)}</div>',
+                    unsafe_allow_html=True)
+        st.button(label, key=f"go_{page}", on_click=go, args=(page,))
 
 st.markdown("<style>" + "".join(
     f'.st-key-open_{k} button {{ background: {c} !important; color: #fff !important; '
@@ -723,16 +796,43 @@ def footer():
         unsafe_allow_html=True)
 
 
+def is_admin() -> bool:
+    return (st.session_state.get("user") or {}).get("role") == "admin"
+
+
+def role_badge(role: str) -> str:
+    return f'<span class="role-badge role-{role}">{t("role_" + role)}</span>'
+
+
+def logout():
+    call("POST", "/api/auth/logout", quiet=True)
+    for k in ("token", "user", "cnn_res", "yolo_res"):
+        st.session_state.pop(k, None)
+    go("home")
+
+
+def lang_select(col):
+    col.selectbox("Language", list(LANGS), format_func=LANGS.get, key="lang_sel",
+                  index=list(LANGS).index(st.session_state.get("lang", "ko")),
+                  on_change=_set_lang, label_visibility="collapsed")
+
+
 def top_bar(back=None):
-    """모든 페이지 위쪽: 🏠 Home / ← ML 버튼 + 언어 선택"""
-    cols = st.columns([1.4, 1.2, 5.4, 2])
+    """모든 페이지 위쪽: 🏠 Home / ← ML 버튼 + 사용자 메뉴 + 언어 선택
+    ด้านบนทุกหน้า: ปุ่มหน้าหลัก / ย้อนกลับ + เมนูผู้ใช้ + เลือกภาษา"""
+    cols = st.columns([1.4, 1.2, 3.4, 2, 2])
     if st.session_state.page != "home":
         cols[0].button(t("home"), key="home_btn", on_click=go, args=("home",))
     if back:
         cols[1].button(f"← {back[1]}", key="back_btn", on_click=go, args=(back[0],))
-    cols[3].selectbox("Language", list(LANGS), format_func=LANGS.get, key="lang_sel",
-                      index=list(LANGS).index(st.session_state.get("lang", "ko")),
-                      on_change=_set_lang, label_visibility="collapsed")
+    user = st.session_state.get("user") or {}
+    with cols[3].popover(f'👤 {user.get("username", "")}'):
+        st.markdown(f'**{html.escape(user.get("username", ""))}** {role_badge(user.get("role", "user"))}',
+                    unsafe_allow_html=True)
+        if is_admin():
+            st.button(t("admin_page"), key="menu_admin", on_click=go, args=("admin",))
+        st.button(t("logout"), key="menu_logout", on_click=logout)
+    lang_select(cols[4])
 
 
 def title(text: str):
@@ -796,33 +896,27 @@ def page_auto_reply():
     logo = f' <img src="{g}" width="34" style="vertical-align:-4px">' if g else " ✨"
     st.markdown(f'<div class="sec-c">{html.escape(t("ask_question"))}{logo}</div>',
                 unsafe_allow_html=True)
+    user = st.session_state.user
     with st.container(key="ask_box"):
         content = st.text_area("content", t("default_q"), label_visibility="collapsed")
-        c1, c2, c3 = st.columns([3, 3, 1.2])
-        author = c1.text_input(t("author"), "user1")
-        cid = c2.text_input(t("comment_id"), f"t{int(time.time())}")
-        with c3:
-            st.write("")
-            st.write("")
-            send = st.button(t("send"), key="btn_send", type="primary")
+        c1, c3 = st.columns([6, 1.2])
+        # 작성자 = 로그인한 아이디, ID = 서버에서 uuid 생성
+        # ผู้เขียน = ไอดีที่ล็อกอิน, ID = เซิร์ฟเวอร์สร้าง uuid ให้
+        c1.markdown(f'<div class="muted" style="margin-top:.6rem">✍️ {t("asking_as")}: '
+                    f'<b>{html.escape(user["username"])}</b> {role_badge(user["role"])} · '
+                    f'🆔 {t("id_auto")}</div>', unsafe_allow_html=True)
+        send = c3.button(t("send"), key="btn_send", type="primary")
         if send:
-            res = call("POST", "/webhook/comment", json={
-                "comment_id": cid, "post_id": "p1", "author": author, "content": content})
+            res = call("POST", "/api/comments", json={"content": content})
             if res:
-                st.success(t("sent"))
+                st.success(f'{t("sent")} · ID {res["comment_id"]}')
 
-    with st.expander(t("settings")):
-        s = call("GET", "/api/settings")
-        if s:
-            auto = st.toggle(t("auto_toggle"), value=s["auto_reply"])
-            tone = st.text_input(t("tone"), value=s["tone"])
-            if st.button(t("save"), type="primary"):
-                if call("PATCH", "/api/settings", json={"auto_reply": auto, "tone": tone}):
-                    st.success(t("saved"))
+    if is_admin():
+        settings_box()
 
     h1, h2 = st.columns([6, 1.3])
     with h1:
-        sec("Q&A")
+        sec(t("all_questions") if is_admin() else t("my_questions"))
     with h2:
         st.write("")
         if st.button(t("refresh"), key="refresh_btn"):
@@ -839,20 +933,53 @@ def page_auto_reply():
     for col, s_ in zip((c2, c3, c4), ("pending", "completed", "failed")):
         col.metric(t(s_), sum(1 for d in data if d["status"] == s_))
     for d in reversed(data):
-        with st.container(key=f"card_c_{d['comment_id']}"):
-            top_l, top_r = st.columns([4, 1])
-            top_l.markdown(f'**{html.escape(d["content"])}**')
-            status = t(d["status"]) if d["status"] in TEXT else d["status"]
-            top_r.markdown(f'<span class="dot" style="background:{STATUS_COLOR.get(d["status"], "#D9D9D9")}">'
-                           f'</span><i>{status}</i>', unsafe_allow_html=True)
-            st.write(d["reply"] or t("no_reply"))
-            st.markdown(f'<div class="muted" style="text-align:right">{html.escape(d["author"])} · '
-                        f'{html.escape(d["comment_id"])}</div>', unsafe_allow_html=True)
-            if d["error"]:
-                st.error(d["error"])
-                if st.button(t("retry"), key="r" + d["comment_id"]):
-                    call("POST", f'/api/comments/{d["comment_id"]}/retry')
-                    st.rerun()
+        comment_card(d)
+
+
+def settings_box():
+    """자동 답장 설정 (관리자만) / ตั้งค่าตอบอัตโนมัติ (เฉพาะแอดมิน)"""
+    with st.expander(t("settings")):
+        s = call("GET", "/api/settings")
+        if s:
+            auto = st.toggle(t("auto_toggle"), value=s["auto_reply"], key="set_auto")
+            tone = st.text_input(t("tone"), value=s["tone"], key="set_tone")
+            if st.button(t("save"), type="primary", key="set_save"):
+                if call("PATCH", "/api/settings", json={"auto_reply": auto, "tone": tone}):
+                    st.success(t("saved"))
+
+
+def comment_card(d: dict):
+    cid = d["comment_id"]
+    with st.container(key=f"card_c_{cid}"):
+        top_l, top_r = st.columns([4, 1])
+        top_l.markdown(f'**{html.escape(d["content"])}**')
+        status = t(d["status"]) if d["status"] in TEXT else d["status"]
+        top_r.markdown(f'<span class="dot" style="background:{STATUS_COLOR.get(d["status"], "#D9D9D9")}">'
+                       f'</span><i>{status}</i>', unsafe_allow_html=True)
+        st.write(d["reply"] or t("no_reply"))
+        edited = (f' · ✏️ {t("edited_by")} {html.escape(d["edited_by"])}'
+                  if d.get("edited_by") else "")
+        st.markdown(f'<div class="muted" style="text-align:right">👤 {html.escape(d["author"])} · '
+                    f'🆔 {html.escape(cid[:8])}… · {html.escape(d.get("received_at", "")[:16].replace("T", " "))}'
+                    f'{edited}</div>', unsafe_allow_html=True)
+        if d["error"]:
+            st.error(d["error"])
+        b2, b3, b1, _ = st.columns([1.7, 1.2, 1.2, 4])
+        if d["error"] or d["status"] == "failed":
+            if b1.button(t("retry"), key="r" + cid):
+                call("POST", f"/api/comments/{cid}/retry")
+                st.rerun()
+        if is_admin():
+            # 관리자: 답변 수정 / 삭제 — แอดมิน: แก้คำตอบ / ลบ
+            with b2.popover(t("edit_reply")):
+                new = st.text_area(t("answer"), d["reply"] or "", key=f"edit_{cid}", height=180)
+                if st.button(t("save"), key=f"save_{cid}", type="primary"):
+                    if call("PATCH", f"/api/comments/{cid}", json={"reply": new}):
+                        st.rerun()
+            with b3.popover(t("delete")):
+                if st.button(t("confirm_delete"), key=f"del_{cid}", type="primary"):
+                    if call("DELETE", f"/api/comments/{cid}"):
+                        st.rerun()
 
 
 def page_ml():
@@ -1072,7 +1199,7 @@ def page_rag():
         with st.expander(f'{t("saved_docs")} ({len(docs["documents"])})'):
             if docs["documents"]:
                 st.dataframe(docs["documents"])
-                if st.button(t("delete_all"), key="rag_reset_btn"):
+                if is_admin() and st.button(t("delete_all"), key="rag_reset_btn"):
                     call("DELETE", "/api/rag/documents")
                     st.rerun()
             else:
@@ -1109,10 +1236,116 @@ def page_rag():
                             st.write(s_["text"])
 
 
+def _do_auth(kind: str, username: str, password: str):
+    res = call("POST", f"/api/auth/{kind}", json={"username": username, "password": password})
+    if res:
+        st.session_state.token = res["token"]
+        st.session_state.user = res["user"]
+        st.session_state.pop("auth_msg", None)
+        st.rerun()
+
+
+def page_login():
+    """로그인 / 회원가입 화면 / หน้าเข้าสู่ระบบ / สมัครสมาชิก"""
+    _, c = st.columns([7.6, 2])
+    lang_select(c)
+    st.markdown(
+        f'<div class="banner"><h1>{html.escape(t("hub"))}</h1><p>{html.escape(t("login_sub"))}</p>'
+        f'<span class="stat"><b>5</b>{t("stat_modules")}</span>'
+        f'<span class="stat"><b>6</b>{t("stat_models")}</span>'
+        f'<span class="stat">FastAPI + Streamlit</span></div>', unsafe_allow_html=True)
+    if st.session_state.get("auth_msg"):
+        st.warning(st.session_state.auth_msg)
+    with st.container(key="login_box"):
+        tab_in, tab_up = st.tabs([t("login"), t("register")])
+        with tab_in:
+            with st.form("login_form"):
+                u = st.text_input(t("username"), key="li_user")
+                p = st.text_input(t("password"), type="password", key="li_pw")
+                if st.form_submit_button(t("login")):
+                    _do_auth("login", u, p)
+        with tab_up:
+            with st.form("register_form"):
+                u = st.text_input(t("username"), key="su_user", help=t("username_help"))
+                p = st.text_input(t("password"), type="password", key="su_pw", help=t("pw_help"))
+                p2 = st.text_input(t("password2"), type="password", key="su_pw2")
+                if st.form_submit_button(t("register")):
+                    if p != p2:
+                        st.error(t("pw_mismatch"))
+                    else:
+                        _do_auth("register", u, p)
+
+
+def page_admin():
+    """관리자 대시보드 / แดชบอร์ดแอดมิน"""
+    top_bar()
+    if not is_admin():
+        st.error(t("admin_only"))
+        return
+    st.markdown(
+        f'<div class="ph"><div class="ph-icon" style="background:#E5484D1F;font-size:2rem">🛡️</div><div>'
+        f'<div class="ph-title">{html.escape(t("admin_title"))}</div>'
+        f'<div class="ph-desc">{html.escape(t("admin_sub"))}</div></div></div>',
+        unsafe_allow_html=True)
+    users = call("GET", "/api/admin/users") or []
+    comments = call("GET", "/api/comments") or []
+    docs = (call("GET", "/api/rag/documents") or {}).get("documents", [])
+    m = st.columns(5)
+    m[0].metric(t("users"), len(users))
+    m[1].metric(t("role_admin"), sum(u["role"] == "admin" for u in users))
+    m[2].metric(t("questions"), len(comments))
+    m[3].metric(t("failed"), sum(c["status"] == "failed" for c in comments))
+    m[4].metric(t("documents"), len(docs))
+
+    # 사용자 관리 / จัดการผู้ใช้
+    sec(t("users"))
+    me = st.session_state.user
+    with st.container(key="card_admin_users"):
+        h = st.columns([0.6, 2.2, 1.4, 2.2, 2.2, 1.8, 1.4])
+        for col, lab in zip(h, ["#", t("username"), t("role"), t("joined"), t("last_login"), "", ""]):
+            col.markdown(f'<span class="muted">{lab}</span>', unsafe_allow_html=True)
+        for u in users:
+            c = st.columns([0.6, 2.2, 1.4, 2.2, 2.2, 1.8, 1.4])
+            mine = u["id"] == me["id"]
+            c[0].write(u["id"])
+            c[1].markdown(f'**{html.escape(u["username"])}** {t("you") if mine else ""}')
+            c[2].markdown(role_badge(u["role"]), unsafe_allow_html=True)
+            c[3].write((u["created_at"] or "")[:16].replace("T", " "))
+            c[4].write((u["last_login"] or "-")[:16].replace("T", " "))
+            if not mine:
+                to = "user" if u["role"] == "admin" else "admin"
+                if c[5].button(t("make_" + to), key=f"role_{u['id']}"):
+                    call("PATCH", f"/api/admin/users/{u['id']}", json={"role": to})
+                    st.rerun()
+                with c[6].popover("🗑️"):
+                    if st.button(t("confirm_delete"), key=f"udel_{u['id']}", type="primary"):
+                        call("DELETE", f"/api/admin/users/{u['id']}")
+                        st.rerun()
+
+    # 자동 답장 설정 / ตั้งค่าตอบอัตโนมัติ
+    settings_box()
+
+    # 질문·문서 일괄 관리 / จัดการคำถามและเอกสาร
+    sec(t("manage_q"))
+    a, b, _ = st.columns([2, 2, 3])
+    with a.popover(t("delete_all_q")):
+        if st.button(t("confirm_delete"), key="qdel_all", type="primary"):
+            call("DELETE", "/api/comments")
+            st.rerun()
+    with b.popover(f'{t("delete_all")} · {t("manage_rag")}'):
+        if st.button(t("confirm_delete"), key="ragdel_all", type="primary"):
+            call("DELETE", "/api/rag/documents")
+            st.rerun()
+    st.button(f'→ {t("m_auto_reply")}', key="go_ar", on_click=go, args=("auto_reply",))
+
+
 ROUTES = {
     "home": page_home, "auto_reply": page_auto_reply, "ml": page_ml,
     "ml_titanic": page_titanic, "ml_movielens": page_movielens,
-    "cnn": page_cnn, "yolo": page_yolo, "rag": page_rag,
+    "cnn": page_cnn, "yolo": page_yolo, "rag": page_rag, "admin": page_admin,
 }
-ROUTES[st.session_state.page]()
+if not st.session_state.get("token"):
+    page_login()                      # 로그인 전에는 로그인 화면만 / ยังไม่ล็อกอิน → หน้าล็อกอิน
+else:
+    ROUTES[st.session_state.page]()
 footer()

@@ -1,0 +1,225 @@
+"""로그인/회원가입 (SQLite + PBKDF2 비밀번호 해시 + Bearer 토큰)
+ระบบล็อกอิน/สมัครสมาชิก (SQLite + แฮชรหัสผ่าน PBKDF2 + โทเคน Bearer)
+
+- 비밀번호는 원문을 저장하지 않고 salt + PBKDF2-SHA256 해시만 저장
+  ไม่เก็บรหัสผ่านจริง เก็บแค่ salt + แฮช PBKDF2-SHA256
+- 토큰도 DB에는 SHA-256 해시로만 저장 / โทเคนก็เก็บเป็นแฮชเท่านั้น
+- 관리자 계정은 환경변수 ADMIN_USERNAME / ADMIN_PASSWORD 로 자동 생성
+  บัญชีแอดมินสร้างอัตโนมัติจาก ADMIN_USERNAME / ADMIN_PASSWORD
+"""
+import hashlib
+import hmac
+import os
+import re
+import secrets
+import sqlite3
+import threading
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel
+
+ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = Path(os.getenv("DB_PATH", ROOT / "data" / "app.db"))
+TOKEN_DAYS = 7
+PBKDF2_ROUNDS = 200_000
+USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,20}$")
+
+_lock = threading.Lock()
+
+
+def _conn():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(DB_PATH, check_same_thread=False)
+    c.row_factory = sqlite3.Row
+    return c
+
+
+def _now() -> str:
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def init_db():
+    with _lock, _conn() as c:
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            pw_hash TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user',
+            created_at TEXT NOT NULL,
+            last_login TEXT);
+        CREATE TABLE IF NOT EXISTS sessions (
+            token_hash TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            expires_at TEXT NOT NULL);
+        """)
+    _ensure_admin()
+
+
+# ---------------------------------------------------------------------------
+# password / token helpers
+# ---------------------------------------------------------------------------
+def hash_password(pw: str) -> str:
+    salt = secrets.token_hex(16)
+    h = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), PBKDF2_ROUNDS).hex()
+    return f"pbkdf2${PBKDF2_ROUNDS}${salt}${h}"
+
+
+def verify_password(pw: str, stored: str) -> bool:
+    try:
+        _, rounds, salt, h = stored.split("$")
+        calc = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), int(rounds)).hex()
+        return hmac.compare_digest(calc, h)
+    except Exception:
+        return False
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _public(u) -> dict:
+    return {"id": u["id"], "username": u["username"], "role": u["role"],
+            "created_at": u["created_at"], "last_login": u["last_login"]}
+
+
+def _ensure_admin():
+    """환경변수에 관리자 정보가 있으면 생성/갱신 / มีค่าใน env → สร้างหรืออัปเดตแอดมิน"""
+    name, pw = os.getenv("ADMIN_USERNAME"), os.getenv("ADMIN_PASSWORD")
+    if not name or not pw:
+        return
+    with _lock, _conn() as c:
+        row = c.execute("SELECT id FROM users WHERE username=?", (name,)).fetchone()
+        if row:
+            c.execute("UPDATE users SET role='admin', pw_hash=? WHERE id=?",
+                      (hash_password(pw), row["id"]))
+        else:
+            c.execute("INSERT INTO users(username, pw_hash, role, created_at) VALUES (?,?,?,?)",
+                      (name, hash_password(pw), "admin", _now()))
+
+
+def _new_session(user_id: int) -> str:
+    token = secrets.token_urlsafe(32)
+    exp = (datetime.now() + timedelta(days=TOKEN_DAYS)).isoformat(timespec="seconds")
+    with _lock, _conn() as c:
+        c.execute("DELETE FROM sessions WHERE expires_at < ?", (_now(),))
+        c.execute("INSERT INTO sessions VALUES (?,?,?)", (_token_hash(token), user_id, exp))
+        c.execute("UPDATE users SET last_login=? WHERE id=?", (_now(), user_id))
+    return token
+
+
+# ---------------------------------------------------------------------------
+# FastAPI dependencies
+# ---------------------------------------------------------------------------
+def current_user(authorization: str = Header(default="")) -> dict:
+    if not authorization.lower().startswith("bearer "):
+        raise HTTPException(401, "로그인이 필요합니다 / login required")
+    token = authorization.split(" ", 1)[1].strip()
+    with _conn() as c:
+        row = c.execute(
+            "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id "
+            "WHERE s.token_hash=? AND s.expires_at > ?", (_token_hash(token), _now())).fetchone()
+    if not row:
+        raise HTTPException(401, "세션이 만료되었습니다 / session expired")
+    return _public(row)
+
+
+def require_admin(user: dict = Depends(current_user)) -> dict:
+    if user["role"] != "admin":
+        raise HTTPException(403, "관리자만 가능합니다 / admin only")
+    return user
+
+
+# ---------------------------------------------------------------------------
+# routes
+# ---------------------------------------------------------------------------
+router = APIRouter(tags=["auth"])
+
+
+class Credentials(BaseModel):
+    username: str
+    password: str
+
+
+@router.post("/api/auth/register", status_code=201)
+def register(body: Credentials):
+    name = body.username.strip()
+    if not USERNAME_RE.match(name):
+        raise HTTPException(422, "아이디는 영문·숫자·_ 3~20자 / username: 3–20 letters, numbers, _")
+    if len(body.password) < 6:
+        raise HTTPException(422, "비밀번호는 6자 이상 / password: at least 6 characters")
+    try:
+        with _lock, _conn() as c:
+            cur = c.execute("INSERT INTO users(username, pw_hash, role, created_at) VALUES (?,?,?,?)",
+                            (name, hash_password(body.password), "user", _now()))
+            uid = cur.lastrowid
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "이미 있는 아이디입니다 / username already taken")
+    token = _new_session(uid)
+    return {"token": token, "user": get_user(uid)}
+
+
+@router.post("/api/auth/login")
+def login(body: Credentials):
+    with _conn() as c:
+        row = c.execute("SELECT * FROM users WHERE username=?", (body.username.strip(),)).fetchone()
+    if not row or not verify_password(body.password, row["pw_hash"]):
+        raise HTTPException(401, "아이디 또는 비밀번호가 틀렸습니다 / wrong username or password")
+    token = _new_session(row["id"])
+    return {"token": token, "user": get_user(row["id"])}
+
+
+@router.post("/api/auth/logout")
+def logout(authorization: str = Header(default="")):
+    if authorization.lower().startswith("bearer "):
+        with _lock, _conn() as c:
+            c.execute("DELETE FROM sessions WHERE token_hash=?",
+                      (_token_hash(authorization.split(" ", 1)[1].strip()),))
+    return {"ok": True}
+
+
+@router.get("/api/auth/me")
+def me(user: dict = Depends(current_user)):
+    return user
+
+
+def get_user(uid: int):
+    with _conn() as c:
+        row = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    return _public(row) if row else None
+
+
+# --- admin: user management / จัดการผู้ใช้ ---
+class RoleIn(BaseModel):
+    role: str
+
+
+@router.get("/api/admin/users")
+def list_users(_: dict = Depends(require_admin)):
+    with _conn() as c:
+        return [_public(r) for r in c.execute("SELECT * FROM users ORDER BY id")]
+
+
+@router.patch("/api/admin/users/{uid}")
+def set_role(uid: int, body: RoleIn, admin: dict = Depends(require_admin)):
+    if body.role not in ("user", "admin"):
+        raise HTTPException(422, "role: user | admin")
+    if uid == admin["id"]:
+        raise HTTPException(400, "자기 자신의 권한은 바꿀 수 없습니다 / cannot change your own role")
+    with _lock, _conn() as c:
+        if not c.execute("UPDATE users SET role=? WHERE id=?", (body.role, uid)).rowcount:
+            raise HTTPException(404, "not found")
+    return get_user(uid)
+
+
+@router.delete("/api/admin/users/{uid}")
+def delete_user(uid: int, admin: dict = Depends(require_admin)):
+    if uid == admin["id"]:
+        raise HTTPException(400, "자기 자신은 삭제할 수 없습니다 / cannot delete yourself")
+    with _lock, _conn() as c:
+        c.execute("DELETE FROM sessions WHERE user_id=?", (uid,))
+        if not c.execute("DELETE FROM users WHERE id=?", (uid,)).rowcount:
+            raise HTTPException(404, "not found")
+    return {"ok": True}

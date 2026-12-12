@@ -1,11 +1,16 @@
 from dotenv import load_dotenv; load_dotenv()
 
-from fastapi import FastAPI, BackgroundTasks, HTTPException
-from . import storage, settings
+import uuid
+
+from fastapi import FastAPI, BackgroundTasks, Depends, HTTPException
+from pydantic import BaseModel, Field
+from . import storage, settings, auth
 from .schemas import CommentIn
 from .agent import generate_reply
 
 app = FastAPI()
+auth.init_db()
+app.include_router(auth.router)
 
 from .ml.router import router as ml_router
 app.include_router(ml_router)
@@ -29,24 +34,93 @@ def webhook(c: CommentIn, bg: BackgroundTasks):
         bg.add_task(process, c.comment_id)
     return {"accepted": True, "comment_id": c.comment_id, "status": "pending"}
 
-@app.get("/api/comments")
-def list_comments(): return storage.all_()
+class AskIn(BaseModel):
+    content: str = Field(min_length=1, max_length=2000)
 
-@app.get("/api/comments/{cid}")
-def detail(cid: str):
+
+def _visible(c: dict, user: dict) -> bool:
+    """관리자는 전체, 일반 사용자는 자기 댓글만 / แอดมินเห็นทั้งหมด ผู้ใช้เห็นของตัวเอง"""
+    return user["role"] == "admin" or c.get("user_id") == user["id"]
+
+
+def _get_visible(cid: str, user: dict) -> dict:
     c = storage.get(cid)
-    if not c: raise HTTPException(404, "not found")
+    if not c or not _visible(c, user):
+        raise HTTPException(404, "not found")
     return c
 
+
+@app.post("/api/comments", status_code=202)
+def ask(body: AskIn, bg: BackgroundTasks, user: dict = Depends(auth.current_user)):
+    """로그인 사용자 질문: 작성자 = 가입한 아이디, ID = uuid4 (서버에서 생성)
+    คำถามจากผู้ใช้ที่ล็อกอิน: ผู้เขียน = ไอดีที่สมัคร, ID = uuid4 (สร้างที่เซิร์ฟเวอร์)"""
+    if not body.content.strip():
+        raise HTTPException(422, "content is blank")
+    cid = uuid.uuid4().hex
+    storage.add({"comment_id": cid, "post_id": "web", "author": user["username"],
+                 "user_id": user["id"], "content": body.content.strip(), "platform": "web"})
+    if settings.config["auto_reply"]:
+        bg.add_task(process, cid)
+    return {"accepted": True, "comment_id": cid, "status": "pending"}
+
+
+@app.get("/api/comments")
+def list_comments(user: dict = Depends(auth.current_user)):
+    return [c for c in storage.all_() if _visible(c, user)]
+
+
+@app.get("/api/comments/{cid}")
+def detail(cid: str, user: dict = Depends(auth.current_user)):
+    return _get_visible(cid, user)
+
+
+@app.post("/api/comments/{cid}/retry", status_code=202)   # 본인 또는 관리자 / เจ้าของหรือแอดมิน
+def retry(cid: str, bg: BackgroundTasks, user: dict = Depends(auth.current_user)):
+    _get_visible(cid, user)
+    storage.update(cid, status="pending", error=None)
+    bg.add_task(process, cid)
+    return {"accepted": True}
+
+
+# --- admin only / เฉพาะแอดมิน ---
+class ReplyIn(BaseModel):
+    reply: str = Field(min_length=1, max_length=4000)
+
+
+@app.patch("/api/comments/{cid}")
+def edit_reply(cid: str, body: ReplyIn, admin: dict = Depends(auth.require_admin)):
+    """관리자가 답변을 직접 수정 / แอดมินแก้คำตอบเอง"""
+    if not storage.get(cid):
+        raise HTTPException(404, "not found")
+    storage.update(cid, reply=body.reply, status="completed", error=None,
+                   edited_by=admin["username"])
+    return storage.get(cid)
+
+
+@app.delete("/api/comments/{cid}")
+def delete_comment(cid: str, _: dict = Depends(auth.require_admin)):
+    if not storage.delete(cid):
+        raise HTTPException(404, "not found")
+    return {"ok": True}
+
+
+@app.delete("/api/comments")
+def delete_all_comments(_: dict = Depends(auth.require_admin)):
+    storage.clear()
+    return {"ok": True}
+
+
 @app.get("/api/settings")
-def get_settings(): return settings.config
+def get_settings(_: dict = Depends(auth.current_user)):
+    return settings.config
+
 
 @app.patch("/api/settings")
-def patch_settings(body: dict):
-    settings.config.update(body); return settings.config
+def patch_settings(body: dict, _: dict = Depends(auth.require_admin)):
+    body = {k: v for k, v in body.items() if k in ("auto_reply", "tone")}
+    settings.config.update(body)
+    return settings.config
 
-@app.post("/api/comments/{cid}/retry", status_code=202)   # ตัวเลือก/선택
-def retry(cid: str, bg: BackgroundTasks):
-    bg.add_task(process, cid); return {"accepted": True}
+
 from .rag.router import router as rag_router
 app.include_router(rag_router)
