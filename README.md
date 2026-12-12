@@ -1,26 +1,29 @@
 # AI & Data Analytics Hub (y2s2-final-term-project)
 
-FastAPI(backend) + Streamlit(frontend) 기반 AI·데이터 분석 통합 웹앱 (Term-Project)
-เว็บแอปรวม AI และการวิเคราะห์ข้อมูล: FastAPI (backend) + Streamlit (frontend)
+**한국어** | [English](README.en.md) | [ไทย](README.th.md)
 
-- 이름 / ชื่อ: Saensiri Apichaya (2555046), 빅데이터과
+FastAPI(backend) + Streamlit(frontend) 기반 AI·데이터 분석 통합 웹앱 (Term-Project)
+
+- 이름: Saensiri Apichaya (2555046), 빅데이터과
 - GitHub: https://github.com/apcyssr/y2s2-final-term-project
 - **Deploy URL (Streamlit Community Cloud): https://apichaya-ai-site-for-final.streamlit.app/**
 
 ![홈 화면](docs/screenshots/v3_02_home.png)
 
 ## 목차
-1. [기능 요약](#1-기능-요약--ฟีเจอร์)
-2. [구조 (MVC)](#2-구조-mvc--โครงสร้าง)
-3. [실행 방법](#3-실행-방법--วิธีรัน)
-4. [API 요약](#4-api-요약)
-5. [테스트 결과 (화면)](#5-테스트-결과--ผลการทดสอบ)
-6. [보안·데이터 저장](#6-보안데이터-저장)
-7. [한계와 해결 방법](#7-한계와-해결-방법--ข้อจำกัด)
+1. [기능 요약](#s1)
+2. [구조 (MVC)](#s2)
+3. [실행 방법](#s3)
+4. [API 요약](#s4)
+5. [테스트 결과 (화면)](#s5)
+6. [보안·데이터 저장](#s6)
+7. [한계와 해결 방법](#s7)
 
 ---
 
-## 1. 기능 요약 / ฟีเจอร์
+<a id="s1"></a>
+
+## 1. 기능 요약
 
 ### 1-1. AI 모듈 5개 (과제 필수)
 
@@ -62,7 +65,9 @@ FastAPI(backend) + Streamlit(frontend) 기반 AI·데이터 분석 통합 웹앱
 
 ---
 
-## 2. 구조 (MVC) / โครงสร้าง
+<a id="s2"></a>
+
+## 2. 구조 (MVC)
 
 ![MVC](docs/screenshots/v3_03_system_mvc.png)
 
@@ -104,13 +109,14 @@ y2s2-final-term-project/
 
 **흐름**: Streamlit → HTTP (Bearer 토큰) → FastAPI 라우터 → 모델 / SQLite → JSON → Streamlit
 
-### 서버를 2개로 나눈 이유 / ทำไมแยก 2 เซิร์ฟเวอร์
+### 서버를 2개로 나눈 이유
 macOS에서 xgboost와 torch를 한 프로세스에서 함께 불러오면 segmentation fault가 발생했습니다. 그래서 ML·RAG·질문은 8000번, CNN·YOLO는 8001번 서버로 분리했습니다. Streamlit이 시작할 때 두 서버를 자동으로 실행하고, **매 실행마다 `/api/health`의 코드 버전을 확인해 push 뒤 예전 코드로 남아 있는 서버는 자동으로 재시작**합니다.
-บน macOS การ import xgboost กับ torch ในโปรเซสเดียวกันทำให้ crash จึงแยกเป็น 2 เซิร์ฟเวอร์ และระบบจะรีสตาร์ท backend ที่เป็นโค้ดเก่าให้เองหลัง push
 
 ---
 
-## 3. 실행 방법 / วิธีรัน
+<a id="s3"></a>
+
+## 3. 실행 방법
 
 ### 3-1. 로컬
 ```bash
@@ -154,6 +160,8 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ---
 
+<a id="s4"></a>
+
 ## 4. API 요약
 
 전체 목록은 앱의 **🏗️ 시스템 구조** 페이지(OpenAPI에서 실시간)나 `/docs`에서 볼 수 있습니다. (8000: 46개, 8001: 7개)
@@ -172,7 +180,9 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ---
 
-## 5. 테스트 결과 / ผลการทดสอบ
+<a id="s5"></a>
+
+## 5. 테스트 결과
 
 > 5-1 ~ 5-6은 배포 주소에서 캡처한 **실제 모델 결과**, 5-7 이후는 최신 화면(v3)입니다.
 
@@ -241,6 +251,8 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ---
 
+<a id="s6"></a>
+
 ## 6. 보안·데이터 저장
 
 | 항목 | 방식 |
@@ -256,7 +268,9 @@ cloudflared tunnel --url http://127.0.0.1:8502
 
 ---
 
-## 7. 한계와 해결 방법 / ข้อจำกัด
+<a id="s7"></a>
+
+## 7. 한계와 해결 방법
 
 - **Streamlit Cloud Reboot 시 데이터 초기화**: 무료 플랜 디스크는 임시라 Reboot하면 `data/app.db`가 지워집니다 (git push로 업데이트할 때는 유지). → 관리자 페이지 💾 **백업 다운로드 → Reboot 뒤 복원**. 영구 저장은 Supabase 같은 외부 DB가 향후 과제입니다.
 - **RAG 문서**는 메모리 벡터 스토어라 서버 재시작 시 다시 업로드해야 합니다.
