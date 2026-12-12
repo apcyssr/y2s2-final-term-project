@@ -251,6 +251,10 @@ header[data-testid="stHeader"] {{ background: transparent; }}
     display: none; }}   /* 화살표 숨김 / ซ่อนลูกศร */
 [class*="st-key-hright"] [data-testid="stPopover"] > div > button:hover p {{ color: {BLUE}; }}
 
+/* 슬라이드 스크립트용 숨은 iframe / iframe ที่ซ่อนไว้สำหรับสคริปต์ */
+[data-testid="stElementContainer"]:has(> iframe[srcdoc*="sl-arrow"]),
+[data-testid="stElementContainer"]:has(iframe[srcdoc*="sl-arrow"]) {{ height: 0 !important; overflow: hidden; margin: 0 !important; }}
+
 /* 5. footer */
 .footer {{ margin: 3rem -3rem -3rem; padding: 2rem 3rem 2.2rem; background: var(--soft);
     border-radius: 20px 20px 0 0; color: var(--muted); font-size: .92rem; }}
@@ -322,6 +326,10 @@ html, body {{ background: var(--bg) !important; }}
 .stApp input::placeholder, .stApp textarea::placeholder {{ color: var(--muted) !important;
     -webkit-text-fill-color: var(--muted); }}
 [data-testid="stForm"] {{ border-color: var(--line) !important; }}
+.stApp [data-testid="stExpander"] details, .stApp [data-testid="stExpander"] summary,
+.stApp [data-testid="stExpander"] summary:hover {{ background: var(--soft) !important; color: var(--text) !important; }}
+.stApp [data-testid="stExpander"] summary * {{ color: var(--text) !important; }}
+.stApp [data-testid="stExpander"] details {{ border-color: var(--line) !important; }}
 /* 입력칸·선택칸 배경 (새 Streamlit 구조) / พื้นหลังช่องกรอกและช่องเลือก */
 .stApp [data-testid="stSelectbox"] > div > div, .stApp [data-testid="stMultiSelect"] > div > div,
 .stApp [data-testid="stTextInputRootElement"], .stApp [data-testid="stTextAreaRootElement"],
@@ -503,11 +511,11 @@ TEXT = {
     "top5_title": ["🔍 Why this result? — ImageNet Top-5 classes",
                    "🔍 판단 근거 — ImageNet 상위 5개 클래스",
                    "🔍 ทำไมได้ผลนี้? — ImageNet 5 อันดับแรก"],
-    "top5_help": ["ResNet-18 scores 1,000 ImageNet classes. The Dog % is the sum of 118 dog-breed classes "
+    "top5_help": ["{model} scores 1,000 ImageNet classes. The Dog % is the sum of 118 dog-breed classes "
                   "and the Cat % is the sum of 5 cat classes; a label is shown only when the sum is 50% or more.",
-                  "ResNet-18은 ImageNet 1,000개 클래스의 확률을 계산합니다. 개 확률은 개 품종 118개 클래스의 합, "
+                  "{model}은 ImageNet 1,000개 클래스의 확률을 계산합니다. 개 확률은 개 품종 118개 클래스의 합, "
                   "고양이 확률은 고양이 5개 클래스의 합이며, 합이 50% 이상일 때만 개/고양이로 판정합니다.",
-                  "ResNet-18 คำนวณความน่าจะเป็นของ 1,000 คลาสใน ImageNet ค่าหมาคือผลรวมของสายพันธุ์หมา 118 คลาส "
+                  "{model} คำนวณความน่าจะเป็นของ 1,000 คลาสใน ImageNet ค่าหมาคือผลรวมของสายพันธุ์หมา 118 คลาส "
                   "ค่าแมวคือผลรวมของแมว 5 คลาส และจะตัดสินว่าเป็นหมา/แมวก็ต่อเมื่อผลรวมได้ 50% ขึ้นไป"],
     # YOLO
     "conf": ["Confidence threshold", "신뢰도 임계값", "ค่าความเชื่อมั่นขั้นต่ำ"],
@@ -518,14 +526,14 @@ TEXT = {
     "yolo_detail_title": ["🔍 Why this result? — confidence & location of each object",
                           "🔍 판단 근거 — 객체별 신뢰도와 위치",
                           "🔍 ทำไมได้ผลนี้? — ความมั่นใจและตำแหน่งของแต่ละวัตถุ"],
-    "yolo_detail_help": ["YOLOv8n finds the 80 COCO object classes. Confidence = how sure the model is; "
+    "yolo_detail_help": ["{model} finds the 80 COCO object classes. Confidence = how sure the model is; "
                          "only boxes above the threshold are shown. x1, y1 = top-left and x2, y2 = bottom-right "
                          "corner of the box (pixels). Objects outside the 80 classes (e.g. balloons) may be "
                          "labeled as the closest class.",
-                         "YOLOv8n은 COCO 데이터셋의 80개 클래스를 찾습니다. 신뢰도는 모델이 얼마나 확신하는지이며, "
+                         "{model}은 COCO 데이터셋의 80개 클래스를 찾습니다. 신뢰도는 모델이 얼마나 확신하는지이며, "
                          "임계값 이상인 박스만 표시합니다. x1, y1은 박스의 왼쪽 위, x2, y2는 오른쪽 아래 좌표(픽셀)입니다. "
                          "80개 클래스에 없는 물체(예: 풍선)는 가장 비슷한 클래스로 잘못 표시될 수 있습니다.",
-                         "YOLOv8n ค้นหาวัตถุ 80 คลาสของชุดข้อมูล COCO ค่าความมั่นใจคือโมเดลมั่นใจแค่ไหน "
+                         "{model} ค้นหาวัตถุ 80 คลาสของชุดข้อมูล COCO ค่าความมั่นใจคือโมเดลมั่นใจแค่ไหน "
                          "และจะแสดงเฉพาะกรอบที่เกินค่าขั้นต่ำ x1, y1 คือมุมซ้ายบน x2, y2 คือมุมขวาล่างของกรอบ (พิกเซล) "
                          "วัตถุที่ไม่อยู่ใน 80 คลาส (เช่น ลูกโป่ง) อาจถูกทายเป็นคลาสที่ใกล้เคียงที่สุด"],
     "col_object": ["Object", "객체", "วัตถุ"],
@@ -914,8 +922,11 @@ SLIDE_JS = """
 
 def slide_controls():
     """슬라이드에 ‹ › 버튼 + 마우스 휠 스크롤 추가 / เพิ่มปุ่มลูกศรและเลื่อนด้วยล้อเมาส์"""
-    import streamlit.components.v1 as components
-    components.html(SLIDE_JS, height=0)
+    if hasattr(st, "iframe"):            # 새 Streamlit / Streamlit รุ่นใหม่
+        st.iframe(SLIDE_JS, height=1)
+    else:                                # 예전 Streamlit / รุ่นเก่า
+        import streamlit.components.v1 as components
+        components.html(SLIDE_JS, height=0)
 
 
 def image_input(key: str, samples: list):
@@ -970,6 +981,15 @@ def _recommend(key: str, task: str, up):
 
 def _use_model(key: str, model_id: str):
     st.session_state[f"{key}_model"] = model_id
+
+
+def model_help(task: str, model_id: str, text_key: str) -> str:
+    """설명 문구를 이번에 사용한 모델에 맞춤 / ปรับคำอธิบายให้ตรงกับโมเดลที่ใช้รอบนี้"""
+    m = next((x for x in CATALOG[task] if x["id"] == model_id), None) or \
+        next(x for x in CATALOG[task] if x["default"])
+    info = (f'**{m["name"]}** · {m["params"]} params · {m["metric"]} {m["score"]} · '
+            f'{t("speed")} {"⚡" * m["speed"]} — {m["note"][st.session_state.lang]}')
+    return info + "\n\n" + t(text_key).format(model=m["name"])
 
 
 def model_picker(key: str, task: str, up) -> str:
@@ -1442,7 +1462,7 @@ def page_cnn():
                 st.progress(float(res["dog_prob"]), text=f'{t("dog_p")} {res["dog_prob"] * 100:.1f}%')
                 st.progress(float(res["cat_prob"]), text=f'{t("cat_p")} {res["cat_prob"] * 100:.1f}%')
                 with st.expander(t("top5_title")):
-                    st.caption(t("top5_help"))
+                    st.caption(model_help("cnn", res.get("model", model), "top5_help"))
                     html_table([{t("col_class"): tr_with_original(r["label"], st.session_state.lang),
                                  t("col_prob"): f'{r["probability"] * 100:.1f}%'}
                                 for r in res["top5"]])
@@ -1489,7 +1509,7 @@ def page_yolo():
                                f'{html.escape(tr_with_original(lab, st.session_state.lang))}', unsafe_allow_html=True)
                     b.markdown(f'**{n}**')
                 with st.expander(t("yolo_detail_title")):
-                    st.caption(t("yolo_detail_help"))
+                    st.caption(model_help("yolo", res.get("model", model), "yolo_detail_help"))
                     rows = [{t("col_object"): tr_with_original(o["label"], st.session_state.lang),
                              t("col_conf"): f'{o["confidence"] * 100:.1f}%',
                              "x1": round(o["box"][0]), "y1": round(o["box"][1]),
