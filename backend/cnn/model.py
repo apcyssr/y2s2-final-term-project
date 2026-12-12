@@ -27,7 +27,7 @@ BUILDERS = {
 }
 
 
-@lru_cache(maxsize=4)           # 처음 호출할 때 한 번만 로드 (서버 시작이 느려지지 않음)
+@lru_cache(maxsize=2)           # 메모리 절약: 최근 2개 모델만 유지 / เก็บไว้แค่ 2 โมเดลล่าสุด (ประหยัด RAM)
 def _get_model(model_id: str = "resnet18"):
     build, weights = BUILDERS[model_id]
     return build(weights=weights).eval()

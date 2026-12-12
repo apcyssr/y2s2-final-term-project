@@ -330,6 +330,11 @@ html, body {{ background: var(--bg) !important; }}
 .stApp [data-testid="stExpander"] summary:hover {{ background: var(--soft) !important; color: var(--text) !important; }}
 .stApp [data-testid="stExpander"] summary * {{ color: var(--text) !important; }}
 .stApp [data-testid="stExpander"] details {{ border-color: var(--line) !important; }}
+/* 알림 상자: 종류별 색을 옅게 섞어 모든 테마에서 읽히게 / กล่องแจ้งเตือนอ่านออกทุกธีม */
+.stApp [data-testid="stAlertContainer"] {{
+    background: color-mix(in srgb, currentColor 16%, var(--card)) !important; }}
+.stApp [data-testid="stAlertContainer"] [data-testid="stMarkdownContainer"],
+.stApp [data-testid="stAlertContainer"] p {{ color: var(--text) !important; }}
 /* 입력칸·선택칸 배경 (새 Streamlit 구조) / พื้นหลังช่องกรอกและช่องเลือก */
 .stApp [data-testid="stSelectbox"] > div > div, .stApp [data-testid="stMultiSelect"] > div > div,
 .stApp [data-testid="stTextInputRootElement"], .stApp [data-testid="stTextAreaRootElement"],
@@ -1064,8 +1069,12 @@ def tags(names, color):
 
 
 def page_header(key: str):
-    """4. 아이콘 + 제목 + 설명 + 모델 태그 / ไอคอน + ชื่อ + คำอธิบาย + แท็กโมเดล"""
+    """4. 아이콘 + 제목 + 설명 + 모델 태그 / ไอคอน + ชื่อ + คำอธิบาย + แท็กโมเดล
+    CNN·YOLO는 선택 가능한 모델을 모두 표시 (★ = 수업 기본) / แสดงทุกโมเดลที่เลือกได้ (★ = ค่าเริ่มต้น)"""
     color, models = META[key]
+    if key in CATALOG:
+        lib = models[-1]                                # PyTorch / Ultralytics
+        models = [("★ " if m["default"] else "") + m["name"] for m in CATALOG[key]] + [lib]
     st.markdown(
         f'<div class="ph"><div class="ph-icon" style="background:{color}1F">'
         f'{icon_html(key, 38, color)}</div><div>'

@@ -14,7 +14,7 @@ HERE = Path(__file__).parent
 WEIGHTS = HERE / "yolov8n.pt"        # 기본 모델 (저장소에 포함) / โมเดลเริ่มต้น (อยู่ใน repo)
 
 
-@lru_cache(maxsize=4)           # 처음 호출 때 한 번만 로드
+@lru_cache(maxsize=2)           # 메모리 절약: 최근 2개 모델만 유지 / เก็บไว้แค่ 2 โมเดลล่าสุด
 def _get_model(model_id: str = "yolov8n"):
     # 다른 모델은 처음 쓸 때 Ultralytics가 backend/yolo/ 에 자동 다운로드
     # โมเดลอื่น Ultralytics จะดาวน์โหลดมาไว้ใน backend/yolo/ อัตโนมัติตอนใช้ครั้งแรก
