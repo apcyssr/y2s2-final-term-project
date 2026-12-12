@@ -40,7 +40,10 @@ def _launch_backends():
     for module, port in BACKENDS:
         if not _port_open(port):
             procs.append(subprocess.Popen(
-                [sys.executable, "-m", "uvicorn", module, "--port", str(port)],
+                # --reload: backend/*.py 가 바뀌면(git push) 서버가 자동 재시작
+                # --reload: ถ้าไฟล์ backend/*.py เปลี่ยน (git push) เซิร์ฟเวอร์จะรีสตาร์ทเอง
+                [sys.executable, "-m", "uvicorn", module, "--port", str(port),
+                 "--reload", "--reload-dir", "backend"],
                 cwd=ROOT, env=env))
     return procs
 
