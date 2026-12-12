@@ -139,7 +139,15 @@ IMAGENET = {
     "mexican hairless": ("멕시칸 헤어리스", "เม็กซิกันแฮร์เลส"),
 }
 
-_TABLES = (COCO, IMAGENET)
+# YOLO 'orange' 보정용 ImageNet 과일 / ผลไม้ ImageNet สำหรับแก้ชื่อ 'orange' ของ YOLO
+FRUITS = {
+    "lemon": ("레몬", "มะนาว"), "strawberry": ("딸기", "สตรอว์เบอร์รี"), "fig": ("무화과", "มะเดื่อ"),
+    "pineapple": ("파인애플", "สับปะรด"), "jackfruit": ("잭프루트", "ขนุน"),
+    "custard apple": ("커스터드 애플", "น้อยหน่า"), "pomegranate": ("석류", "ทับทิม"),
+    "unknown fruit": ("알 수 없는 과일", "ผลไม้ที่ไม่รู้จัก"),
+}
+
+_TABLES = (COCO, IMAGENET, FRUITS)
 
 
 def tr_label(label: str, lang: str) -> str:

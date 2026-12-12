@@ -637,6 +637,13 @@ TEXT = {
                          "วัตถุที่ไม่อยู่ใน 80 คลาส (เช่น ลูกโป่ง) อาจถูกทายเป็นคลาสที่ใกล้เคียงที่สุด"],
     "col_object": ["Object", "객체", "วัตถุ"],
     "col_conf": ["Confidence", "신뢰도", "ความมั่นใจ"],
+    "col_refine": ["Name check", "이름 보정", "ตรวจชื่อ"],
+    "refine_note": ["🔁 COCO has no lemon, lime or kiwi, so YOLO calls them 'orange'. Those boxes were checked again "
+                    "with ResNet-18 (ImageNet) and renamed; if neither model is sure, they show as 'unknown fruit'.",
+                    "🔁 COCO에는 레몬·라임·키위가 없어 YOLO가 'orange'로 판단합니다. 그 상자를 ResNet-18(ImageNet)로 "
+                    "다시 확인해 이름을 고쳤고, 두 모델 모두 확신이 없으면 '알 수 없는 과일'로 표시합니다.",
+                    "🔁 COCO ไม่มีมะนาว ไลม์ หรือกีวี YOLO จึงบอกว่าเป็น 'orange' กรอบเหล่านั้นถูกตรวจซ้ำด้วย "
+                    "ResNet-18 (ImageNet) แล้วแก้ชื่อ ถ้าทั้งสองโมเดลไม่มั่นใจจะแสดงว่า 'ผลไม้ที่ไม่รู้จัก'"],
     "col_class": ["Class", "클래스", "คลาส"],
     "col_prob": ["Probability", "확률", "ความน่าจะเป็น"],
     "no_objects": ["No objects detected. Try a lower threshold.",
@@ -996,7 +1003,7 @@ def img_uri(name: str):
 SAMPLES = Path(__file__).resolve().parent / "samples"
 CNN_SAMPLES = ["dog.jpg", "corgi.jpg", "shepherd.jpg", "cat.jpg", "persian.jpg", "siamese.jpg",
                "fruits.jpg"]
-YOLO_SAMPLES = ["street_bus.jpg", "beach_kites.jpg", "corgi.jpg", "fruits.jpg"]
+YOLO_SAMPLES = ["street_bus.jpg", "beach_kites.jpg", "corgi.jpg"]
 RAG_SAMPLE = "shop_faq.md"
 MAX_URL_BYTES = 10 * 1024 * 1024   # URL 이미지 최대 10MB / รูปจากลิงก์ไม่เกิน 10MB
 
@@ -1825,10 +1832,14 @@ def page_yolo():
                     a.markdown(f'<span class="dot" style="background:{colors[i % len(colors)]}"></span>'
                                f'{html.escape(tr_with_original(lab, st.session_state.lang))}', unsafe_allow_html=True)
                     b.markdown(f'**{n}**')
+                if res.get("refined"):
+                    st.caption(t("refine_note"))
                 with st.expander(t("yolo_detail_title")):
                     st.caption(model_help("yolo", res.get("model", model), "yolo_detail_help"))
                     rows = [{t("col_object"): tr_with_original(o["label"], st.session_state.lang),
                              t("col_conf"): f'{o["confidence"] * 100:.1f}%',
+                             t("col_refine"): (f'YOLO: {o["yolo_label"]} → ResNet-18'
+                                               if o.get("yolo_label") else "—"),
                              "x1": round(o["box"][0]), "y1": round(o["box"][1]),
                              "x2": round(o["box"][2]), "y2": round(o["box"][3])}
                             for o in res["objects"]]
